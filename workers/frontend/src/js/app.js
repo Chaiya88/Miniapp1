@@ -110,6 +110,52 @@ class DigitalWalletApp {
             });
         }
 
+        // Perpetuals Trading Event Listeners
+        document.addEventListener('click', (e) => {
+            // Leverage buttons
+            if (e.target.closest('.leverage-btn')) {
+                const leverageBtn = e.target.closest('.leverage-btn');
+                const leverage = leverageBtn.dataset.leverage;
+                if (leverage) {
+                    window.selectLeverage(leverage);
+                }
+            }
+            
+            // Chart timeframe buttons
+            if (e.target.closest('.chart-btn')) {
+                const chartBtn = e.target.closest('.chart-btn');
+                const timeframe = chartBtn.dataset.timeframe;
+                if (timeframe) {
+                    window.selectTimeframe(timeframe);
+                }
+            }
+            
+            // Position side tabs
+            if (e.target.closest('.position-tab')) {
+                const positionTab = e.target.closest('.position-tab');
+                const side = positionTab.dataset.side;
+                if (side) {
+                    window.selectPositionSide(side);
+                }
+            }
+        });
+
+        // Trading form inputs
+        const tradeAmount = document.getElementById('trade-amount');
+        const entryPrice = document.getElementById('entry-price');
+        
+        if (tradeAmount) {
+            tradeAmount.addEventListener('input', () => {
+                window.updatePositionCalculations();
+            });
+        }
+        
+        if (entryPrice) {
+            entryPrice.addEventListener('input', () => {
+                window.updatePositionCalculations();
+            });
+        }
+
         // Action buttons
         this.setupActionButtons();
         
@@ -839,7 +885,9 @@ window.showSettings = () => window.app?.switchTab('settings');
 // New action button functions
 window.buyTokens = () => window.app?.showToast('Buy feature coming soon!', 'info');
 window.swapAndBridge = () => window.app?.showToast('Swap & Bridge feature coming soon!', 'info');
-window.openPerpetuals = () => window.app?.showToast('Perpetuals Trading feature coming soon!', 'info');
+window.openPerpetuals = () => {
+    window.app?.switchTab('perpetuals');
+};
 
 // Market filter functions
 window.filterMarket = (filterType) => {
@@ -862,6 +910,66 @@ window.searchMarket = (query) => {
 
 window.sortMarket = (sortBy) => {
     window.app?.showToast(`Sorting by ${sortBy}`, 'info');
+};
+
+// Perpetuals Trading Functions
+window.openPosition = (side) => {
+    const amount = document.getElementById('trade-amount')?.value || '100';
+    const leverage = document.querySelector('.leverage-btn.active')?.dataset.leverage || '1';
+    window.app?.showToast(`Opening ${side} position: $${amount} at ${leverage}x leverage`, 'success');
+};
+
+window.closePosition = (positionId) => {
+    window.app?.showToast(`Closing position: ${positionId}`, 'info');
+};
+
+window.selectLeverage = (leverage) => {
+    // Remove active class from all leverage buttons
+    document.querySelectorAll('.leverage-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // Add active class to selected leverage
+    document.querySelector(`[data-leverage="${leverage}"]`)?.classList.add('active');
+    
+    // Update position calculations
+    window.updatePositionCalculations();
+};
+
+window.updatePositionCalculations = () => {
+    const amount = parseFloat(document.getElementById('trade-amount')?.value || '100');
+    const leverage = parseInt(document.querySelector('.leverage-btn.active')?.dataset.leverage || '1');
+    const entryPrice = parseFloat(document.getElementById('entry-price')?.value || '43256.78');
+    
+    const positionSize = (amount * leverage) / entryPrice;
+    const marginRequired = amount;
+    const liquidationPrice = entryPrice * (1 - (0.9 / leverage)); // Simplified calculation
+    
+    document.getElementById('position-size').textContent = `${positionSize.toFixed(5)} BTC`;
+    document.getElementById('margin-required').textContent = `$${marginRequired.toFixed(2)}`;
+    document.getElementById('liquidation-price').textContent = `$${liquidationPrice.toFixed(2)}`;
+};
+
+window.selectTimeframe = (timeframe) => {
+    // Remove active class from all chart buttons
+    document.querySelectorAll('.chart-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // Add active class to selected timeframe
+    document.querySelector(`[data-timeframe="${timeframe}"]`)?.classList.add('active');
+    
+    window.app?.showToast(`Chart timeframe: ${timeframe}`, 'info');
+};
+
+window.selectPositionSide = (side) => {
+    // Remove active class from all position tabs
+    document.querySelectorAll('.position-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Add active class to selected side
+    document.querySelector(`[data-side="${side}"]`)?.classList.add('active');
 };
 window.toggleBalanceVisibility = () => {
     const balanceElement = document.getElementById('total-balance');

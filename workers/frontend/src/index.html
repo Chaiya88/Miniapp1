@@ -168,6 +168,120 @@
             </div>
         </div>
 
+        <div id="perpetuals-tab" class="tab-content">
+            <div class="trading-header">
+                <div class="trading-pair">
+                    <h2>BTC/USD</h2>
+                    <div class="pair-info">
+                        <span class="current-price" id="btc-price">$43,256.78</span>
+                        <span class="price-change positive" id="btc-change">+2.34%</span>
+                    </div>
+                </div>
+                <div class="trading-stats">
+                    <div class="stat">
+                        <div class="stat-label">24h High</div>
+                        <div class="stat-value">$44,120</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">24h Low</div>
+                        <div class="stat-value">$42,890</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-controls">
+                        <button class="chart-btn active" data-timeframe="1h">1H</button>
+                        <button class="chart-btn" data-timeframe="4h">4H</button>
+                        <button class="chart-btn" data-timeframe="1d">1D</button>
+                        <button class="chart-btn" data-timeframe="1w">1W</button>
+                    </div>
+                </div>
+                <div class="chart-area" id="trading-chart">
+                    <div class="chart-placeholder">
+                        <i class="fas fa-chart-line"></i>
+                        <p>BTC/USD Price Chart</p>
+                        <div class="mini-chart-demo"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="trading-panel">
+                <div class="position-tabs">
+                    <button class="position-tab active" data-side="long">Long</button>
+                    <button class="position-tab" data-side="short">Short</button>
+                </div>
+                
+                <div class="trading-form">
+                    <div class="form-row">
+                        <label>Leverage</label>
+                        <div class="leverage-selector">
+                            <button class="leverage-btn active" data-leverage="1">1x</button>
+                            <button class="leverage-btn" data-leverage="5">5x</button>
+                            <button class="leverage-btn" data-leverage="10">10x</button>
+                            <button class="leverage-btn" data-leverage="25">25x</button>
+                            <button class="leverage-btn" data-leverage="50">50x</button>
+                            <button class="leverage-btn" data-leverage="100">100x</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <label>Amount (USD)</label>
+                        <input type="number" id="trade-amount" placeholder="0.00" value="100" min="1">
+                    </div>
+                    
+                    <div class="form-row">
+                        <label>Entry Price</label>
+                        <input type="number" id="entry-price" placeholder="Market Price" value="43256.78">
+                    </div>
+
+                    <div class="position-summary">
+                        <div class="summary-row">
+                            <span>Position Size:</span>
+                            <span id="position-size">0.00231 BTC</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Margin Required:</span>
+                            <span id="margin-required">$100.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Est. Liquidation:</span>
+                            <span id="liquidation-price">$39,131.10</span>
+                        </div>
+                    </div>
+
+                    <div class="trading-actions">
+                        <button class="trade-btn long-btn" onclick="openPosition('long')">
+                            Open Long Position
+                        </button>
+                        <button class="trade-btn short-btn" onclick="openPosition('short')">
+                            Open Short Position
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="positions-panel">
+                <h3>Open Positions</h3>
+                <div class="positions-list" id="positions-list">
+                    <div class="position-item demo">
+                        <div class="position-info">
+                            <div class="position-symbol">BTC/USD</div>
+                            <div class="position-side long">Long 10x</div>
+                        </div>
+                        <div class="position-details">
+                            <div class="position-size">0.0046 BTC</div>
+                            <div class="position-pnl positive">+$24.50</div>
+                        </div>
+                        <button class="close-position-btn" onclick="closePosition('demo')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div id="transactions-tab" class="tab-content">
             <div class="card">
                 <div class="card-title">
@@ -275,6 +389,10 @@
             <div class="nav-item" data-tab="market">
                 <div class="nav-icon"><i class="fas fa-chart-line"></i></div>
                 <div class="nav-label">Market</div>
+            </div>
+            <div class="nav-item" data-tab="perpetuals">
+                <div class="nav-icon"><i class="fas fa-chart-area"></i></div>
+                <div class="nav-label">Perps</div>
             </div>
             <div class="nav-item" data-tab="transactions">
                 <div class="nav-icon"><i class="fas fa-exchange-alt"></i></div>
