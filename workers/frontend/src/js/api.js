@@ -12,6 +12,99 @@ class WalletAPI {
     }
 
     /**
+     * Session monitoring and management
+     */
+    async checkSessionStatus() {
+        try {
+            const response = await this.request('/api/session/status');
+            if (response.success) {
+                return response.data;
+            }
+            return null;
+        } catch (error) {
+            console.warn('Session status check failed:', error);
+            return null;
+        }
+    }
+
+    async getSessionInfo() {
+        try {
+            const response = await this.request('/api/session/info');
+            if (response.success) {
+                return response.data;
+            }
+            return null;
+        } catch (error) {
+            console.warn('Session info fetch failed:', error);
+            return null;
+        }
+    }
+
+    async recordActivity(action, details = null) {
+        try {
+            const response = await this.request('/api/session/activity', {
+                method: 'POST',
+                body: JSON.stringify({ action, details })
+            });
+            if (response.success) {
+                console.log(`📊 Activity recorded: ${action}`);
+                return true;
+            }
+            return false;
+        } catch (error) {
+            console.warn('Failed to record activity:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Auto session monitoring setup
+     */
+    setupSessionMonitoring() {
+        // Check session status every 5 minutes
+        setInterval(async () => {
+            if (this.isAuthenticated) {
+                const status = await this.checkSessionStatus();
+                if (status) {
+                    const timeRemaining = status.time_remaining_hours;
+                    
+                    // Warn if session expires within 1 hour
+                    if (timeRemaining <= 1 && timeRemaining > 0) {
+                        console.warn(`⚠️ Session expires in ${Math.round(timeRemaining * 60)} minutes`);
+                        this.notifySessionExpiring(timeRemaining);
+                    }
+                    
+                    // Auto-refresh if expired
+                    if (status.is_expired) {
+                        console.warn('🔄 Session expired, attempting refresh...');
+                        await this.refreshAccessToken();
+                    }
+                }
+            }
+        }, 5 * 60 * 1000); // 5 minutes
+
+        // Record activity on page visibility change
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && this.isAuthenticated) {
+                this.recordActivity('page_focus');
+            }
+        });
+
+        // Record activity on window focus
+        window.addEventListener('focus', () => {
+            if (this.isAuthenticated) {
+                this.recordActivity('window_focus');
+            }
+        });
+    }
+
+    notifySessionExpiring(hours) {
+        // Could show a notification or modal
+        // For now, just console log
+        console.log(`🔔 Session expiring notification: ${Math.round(hours * 60)} minutes remaining`);
+    }
+
+    /**
      * Make API request with error handling and auto-authentication
      */
     async request(endpoint, options = {}) {
@@ -84,6 +177,62 @@ class WalletAPI {
             
             console.error('API Error:', error);
             throw error;
+        }
+    }
+
+    /**
+     * Enhanced authentication with session tracking
+     */
+    async authenticateWithTelegramEnhanced(initData) {
+        try {
+            // Record authentication attempt
+            console.log('🔐 Starting enhanced Telegram authentication...');
+            
+            const response = await fetch(`${this.baseURL}/auth/telegram/webapp/verify`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Telegram-Init-Data': initData
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Authentication failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            if (data.success) {
+                // Store tokens
+                this.accessToken = data.data.access_token;
+                this.refreshToken = data.data.refresh_token;
+                this.isAuthenticated = true;
+                
+                localStorage.setItem('access_token', this.accessToken);
+                localStorage.setItem('refresh_token', this.refreshToken);
+                
+                // Record successful authentication
+                await this.recordActivity('authentication_success', { 
+                    method: 'telegram_webapp',
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Setup session monitoring
+                this.setupSessionMonitoring();
+                
+                console.log('✅ Enhanced authentication successful');
+                return { success: true, user: data.data.user };
+            } else {
+                throw new Error(data.error || 'Authentication failed');
+            }
+            
+        } catch (error) {
+            console.error('❌ Enhanced authentication failed:', error);
+            await this.recordActivity('authentication_failed', {
+                error: error.message,
+                timestamp: new Date().toISOString()
+            });
+            return { success: false, error: error.message };
         }
     }
 

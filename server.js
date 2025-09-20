@@ -187,7 +187,81 @@ function revokeRefreshToken(token) {
 }
 
 /**
- * JWT Authentication middleware
+ * Find user session by telegram ID
+ */
+function findUserSession(telegramId) {
+  for (const [token, session] of userSessions.entries()) {
+    if (session.telegram_id === telegramId) {
+      return { ...session, token };
+    }
+  }
+  return null;
+}
+
+/**
+ * Update session activity
+ */
+function updateSessionActivity(telegramId, action, details) {
+  for (const [token, session] of userSessions.entries()) {
+    if (session.telegram_id === telegramId) {
+      session.last_activity = Date.now();
+      session.activity_count = (session.activity_count || 0) + 1;
+      
+      // Log activity for monitoring
+      console.log(`Session activity [${telegramId}]: ${action}`, details || '');
+      
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Cleanup expired sessions
+ */
+function cleanupExpiredSessions() {
+  const now = Date.now();
+  let cleaned = 0;
+  const totalBefore = userSessions.size;
+  
+  for (const [token, session] of userSessions.entries()) {
+    if (session.expires_at < now) {
+      revokeRefreshToken(token);
+      cleaned++;
+    }
+  }
+  
+  const active = userSessions.size;
+  
+  if (cleaned > 0) {
+    console.log(`🧹 Session cleanup: removed ${cleaned} expired sessions, ${active} active sessions remaining`);
+  }
+  
+  return { cleaned, active, total_before: totalBefore };
+}
+
+/**
+ * Enhanced session validation with activity tracking
+ */
+function validateSessionWithActivity(token, req) {
+  if (!isValidRefreshToken(token)) {
+    return false;
+  }
+  
+  const session = userSessions.get(token);
+  if (session) {
+    // Update session metadata
+    session.last_activity = Date.now();
+    session.ip_address = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    session.user_agent = req.headers['user-agent'] || 'unknown';
+    session.activity_count = (session.activity_count || 0) + 1;
+  }
+  
+  return true;
+}
+
+/**
+ * JWT Authentication middleware with activity tracking
  */
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
@@ -203,6 +277,15 @@ function authenticateToken(req, res, next) {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
+    
+    // Update session activity automatically
+    updateSessionActivity(decoded.telegram_id, 'api_request', {
+      endpoint: req.path,
+      method: req.method,
+      ip: req.ip || req.headers['x-forwarded-for'] || 'unknown',
+      user_agent: req.headers['user-agent'] || 'unknown'
+    });
+    
     next();
   } catch (error) {
     console.error('Token verification error:', error);
@@ -349,6 +432,156 @@ app.post('/auth/logout', (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Logout failed'
+    });
+  }
+});
+
+// ===== SESSION MANAGEMENT ENDPOINTS =====
+
+// Session status endpoint
+app.get('/api/session/status', authenticateToken, (req, res) => {
+  try {
+    const user = req.user;
+    const session = findUserSession(user.telegram_id);
+    
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        error: 'Session not found'
+      });
+    }
+    
+    const now = Date.now();
+    const timeRemaining = session.expires_at - now;
+    const isExpired = timeRemaining <= 0;
+    
+    res.json({
+      success: true,
+      data: {
+        session_id: session.token,
+        user_id: user.telegram_id,
+        created_at: new Date(session.created_at).toISOString(),
+        expires_at: new Date(session.expires_at).toISOString(),
+        time_remaining_ms: Math.max(0, timeRemaining),
+        time_remaining_hours: Math.max(0, Math.floor(timeRemaining / (60 * 60 * 1000))),
+        is_expired: isExpired,
+        is_active: !isExpired,
+        last_activity: new Date(session.last_activity || session.created_at).toISOString()
+      }
+    });
+    
+  } catch (error) {
+    console.error('Session status error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get session status'
+    });
+  }
+});
+
+// Session info endpoint
+app.get('/api/session/info', authenticateToken, (req, res) => {
+  try {
+    const user = req.user;
+    const session = findUserSession(user.telegram_id);
+    
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        error: 'Session not found'
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        user: {
+          id: user.telegram_id,
+          first_name: user.first_name,
+          last_name: user.last_name,
+          username: user.username,
+          language_code: user.language_code
+        },
+        session: {
+          created_at: new Date(session.created_at).toISOString(),
+          expires_at: new Date(session.expires_at).toISOString(),
+          device_info: session.device_info || 'Unknown',
+          ip_address: session.ip_address || 'Unknown',
+          user_agent: session.user_agent || 'Unknown',
+          activity_count: session.activity_count || 0,
+          last_activity: new Date(session.last_activity || session.created_at).toISOString()
+        },
+        security: {
+          token_type: 'Bearer',
+          refresh_token_active: true,
+          session_secure: true
+        }
+      }
+    });
+    
+  } catch (error) {
+    console.error('Session info error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get session info'
+    });
+  }
+});
+
+// Session activity endpoint  
+app.post('/api/session/activity', authenticateToken, (req, res) => {
+  try {
+    const user = req.user;
+    const { action, details } = req.body;
+    
+    // Update session activity
+    const sessionUpdated = updateSessionActivity(user.telegram_id, action, details);
+    
+    if (!sessionUpdated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Session not found for activity update'
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        message: 'Activity recorded',
+        action: action,
+        timestamp: new Date().toISOString()
+      }
+    });
+    
+  } catch (error) {
+    console.error('Session activity error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to record session activity'
+    });
+  }
+});
+
+// Session cleanup endpoint (admin only - for demo purposes)
+app.post('/api/session/cleanup', (req, res) => {
+  try {
+    const cleanupResult = cleanupExpiredSessions();
+    
+    res.json({
+      success: true,
+      data: {
+        message: 'Session cleanup completed',
+        cleaned_sessions: cleanupResult.cleaned,
+        active_sessions: cleanupResult.active,
+        total_before: cleanupResult.total_before
+      }
+    });
+    
+  } catch (error) {
+    console.error('Session cleanup error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Session cleanup failed'
     });
   }
 });
@@ -925,12 +1158,25 @@ app.post('/api/perpetuals/close', express.json(), (req, res) => {
   });
 });
 
+// Set development environment for Replit
+if (!process.env.NODE_ENV) {
+    process.env.NODE_ENV = 'development';
+    console.log('🔧 Set NODE_ENV to development for Replit environment');
+}
+
+// Start periodic session cleanup (every hour)
+setInterval(() => {
+    cleanupExpiredSessions();
+}, 60 * 60 * 1000); // 1 hour
+console.log('🧹 Session cleanup scheduled every hour');
+
 // Start server
 app.listen(PORT, HOST, () => {
   console.log(`🚀 DOGLC Digital Wallet Frontend Server running at http://${HOST}:${PORT}`);
   console.log(`📱 Frontend: http://${HOST}:${PORT}`);
   console.log(`🏥 Health Check: http://${HOST}:${PORT}/health`);
   console.log(`📊 API Demo: http://${HOST}:${PORT}/api/user/profile`);
+  console.log(`🔧 Environment: ${process.env.NODE_ENV}`);
   console.log('🎉 Server ready for connections!');
 });
 

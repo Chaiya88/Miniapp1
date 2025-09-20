@@ -23,6 +23,9 @@ class DigitalWalletApp {
             // Authenticate with Telegram first
             await this.authenticateUser();
             
+            // Setup session management
+            this.setupSessionManagement();
+            
             // Wait for APIs to be ready
             await this.waitForAPIs();
             
@@ -72,6 +75,95 @@ class DigitalWalletApp {
             console.error('❌ Authentication failed:', error);
             this.showToast('Authentication failed. Using demo mode.', 'warning');
         }
+    }
+
+    /**
+     * Setup session management
+     */
+    setupSessionManagement() {
+        try {
+            console.log('🔧 Setting up session management...');
+            
+            // Setup session monitoring if API is available
+            if (window.walletAPI && typeof window.walletAPI.setupSessionMonitoring === 'function') {
+                window.walletAPI.setupSessionMonitoring();
+            }
+            
+            // Setup session activity tracking
+            this.setupSessionActivityTracking();
+            
+            // Start periodic session checks
+            this.startSessionChecks();
+            
+            console.log('✅ Session management setup complete');
+            
+        } catch (error) {
+            console.error('❌ Session management setup failed:', error);
+        }
+    }
+
+    /**
+     * Setup session activity tracking
+     */
+    setupSessionActivityTracking() {
+        // Track navigation changes
+        const originalSwitchSection = this.switchSection;
+        if (originalSwitchSection) {
+            this.switchSection = (section) => {
+                // Record activity
+                if (window.walletAPI && typeof window.walletAPI.recordActivity === 'function') {
+                    window.walletAPI.recordActivity('navigation', { section });
+                }
+                return originalSwitchSection.call(this, section);
+            };
+        }
+
+        // Track data refreshes
+        const originalRefreshData = this.refreshData;
+        if (originalRefreshData) {
+            this.refreshData = () => {
+                // Record activity
+                if (window.walletAPI && typeof window.walletAPI.recordActivity === 'function') {
+                    window.walletAPI.recordActivity('data_refresh');
+                }
+                return originalRefreshData.call(this);
+            };
+        }
+
+        // Track user interactions
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.quick-action')) {
+                const action = e.target.closest('.quick-action').dataset.action;
+                if (window.walletAPI && typeof window.walletAPI.recordActivity === 'function') {
+                    window.walletAPI.recordActivity('quick_action', { action });
+                }
+            }
+        });
+    }
+
+    /**
+     * Start periodic session checks
+     */
+    startSessionChecks() {
+        // Check session status every 10 minutes
+        setInterval(async () => {
+            try {
+                if (window.walletAPI && typeof window.walletAPI.checkSessionStatus === 'function') {
+                    const status = await window.walletAPI.checkSessionStatus();
+                    if (status) {
+                        // Show session info in console for debugging
+                        console.log(`🔍 Session check: ${status.time_remaining_hours.toFixed(1)}h remaining, active: ${status.is_active}`);
+                        
+                        // Show warning if session expires soon
+                        if (status.time_remaining_hours <= 0.5 && status.is_active) {
+                            this.showToast('Session expires soon', 'warning');
+                        }
+                    }
+                }
+            } catch (error) {
+                console.warn('Session check failed:', error);
+            }
+        }, 10 * 60 * 1000); // 10 minutes
     }
 
     /**
