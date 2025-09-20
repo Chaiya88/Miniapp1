@@ -4,7 +4,7 @@
  */
 class WalletAPI {
     constructor() {
-        this.baseURL = 'http://127.0.0.1:8788';
+        this.baseURL = window.location.origin; // Use same domain and port as frontend
         this.timeout = 10000; // 10 seconds
     }
 

@@ -49,59 +49,120 @@ app.get('/health', (req, res) => {
   });
 });
 
+// Root API endpoint (for integration tests)
+app.get('/api', (req, res) => {
+  res.json({
+    status: 'OK',
+    message: 'DOGLC Digital Wallet API is running',
+    service: 'doglc-frontend-replit',
+    version: '1.0.0-replit',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // API endpoints (mock for demo)
 app.get('/api/user/profile', (req, res) => {
   res.json({
-    id: 'demo_user_001',
-    name: 'Demo User',
-    role: 'Standard Member',
-    avatar: 'D',
-    balance: {
-      total: 1250.50,
-      currency: 'THB',
-      change: '+2.34%',
-      assets: [
-        {
-          symbol: 'BTC',
-          name: 'Bitcoin',
-          amount: 0.00125,
-          value: 850.00,
-          change: '+1.2%',
-          icon: '₿'
-        },
-        {
-          symbol: 'USDT',
-          name: 'Tether',
-          amount: 400.50,
-          value: 400.50,
-          change: '+0.1%',
-          icon: '₮'
-        }
-      ]
+    success: true,
+    data: {
+      id: 'demo_user_001',
+      name: 'Demo User',
+      role: 'Standard Member',
+      avatar: 'D',
+      balance: {
+        total: 1250.50,
+        currency: 'THB',
+        change: '+2.34%',
+        assets: [
+          {
+            symbol: 'BTC',
+            name: 'Bitcoin',
+            amount: 0.00125,
+            value: 850.00,
+            change: '+1.2%',
+            icon: '₿'
+          },
+          {
+            symbol: 'USDT',
+            name: 'Tether',
+            amount: 400.50,
+            value: 400.50,
+            change: '+0.1%',
+            icon: '₮'
+          }
+        ]
+      }
     }
   });
 });
 
-app.get('/api/market/overview', (req, res) => {
+// Wallet balance endpoint
+app.get('/api/wallet/balance', (req, res) => {
   res.json({
-    trending: [
-      { symbol: 'BTC', name: 'Bitcoin', price: 68500, change: '+2.5%', volume: '28.5B' },
-      { symbol: 'ETH', name: 'Ethereum', price: 3850, change: '+1.8%', volume: '15.2B' },
-      { symbol: 'BNB', name: 'Binance Coin', price: 615, change: '+3.2%', volume: '2.1B' }
-    ],
-    gainers: [
-      { symbol: 'SOL', name: 'Solana', price: 185, change: '+8.5%', volume: '1.5B' },
-      { symbol: 'ADA', name: 'Cardano', price: 0.65, change: '+5.2%', volume: '800M' }
-    ],
-    losers: [
-      { symbol: 'DOT', name: 'Polkadot', price: 8.5, change: '-2.1%', volume: '450M' }
+    success: true,
+    data: {
+      balance: 1250.50,
+      total: 1250.50,
+      currency: 'THB',
+      change: '+2.34%',
+      change_percentage: 2.34,
+      dailyChange: '+1.2%',
+      weeklyChange: '+3.5%',
+      monthlyChange: '+8.9%'
+    }
+  });
+});
+
+// Wallet assets endpoint
+app.get('/api/wallet/assets', (req, res) => {
+  res.json({
+    success: true,
+    data: [
+      {
+        id: 'asset_btc',
+        symbol: 'BTC',
+        name: 'Bitcoin',
+        amount: 0.00125,
+        value: 850.00,
+        value_usd: 850.00,
+        change: '+1.2%',
+        change_24h: 1.2,
+        icon: '₿',
+        price: 68500
+      },
+      {
+        id: 'asset_usdt',
+        symbol: 'USDT',
+        name: 'Tether',
+        amount: 400.50,
+        value: 400.50,
+        value_usd: 400.50,
+        change: '+0.1%',
+        change_24h: 0.1,
+        icon: '₮',
+        price: 1.00
+      },
+      {
+        id: 'asset_eth',
+        symbol: 'ETH',
+        name: 'Ethereum',
+        amount: 0.0001,
+        value: 0.38,
+        value_usd: 0.38,
+        change: '+1.8%',
+        change_24h: 1.8,
+        icon: 'Ξ',
+        price: 3850
+      }
     ]
   });
 });
 
-app.get('/api/transactions', (req, res) => {
+// Transaction history endpoint
+app.get('/api/wallet/history', (req, res) => {
   res.json({
-    transactions: [
+    success: true,
+    data: [
       {
         id: 'tx_001',
         type: 'deposit',
@@ -109,6 +170,7 @@ app.get('/api/transactions', (req, res) => {
         currency: 'THB',
         status: 'completed',
         timestamp: new Date(Date.now() - 3600000).toISOString(),
+        created_at: new Date(Date.now() - 3600000).toISOString(),
         description: 'Bank transfer deposit'
       },
       {
@@ -118,6 +180,7 @@ app.get('/api/transactions', (req, res) => {
         currency: 'BTC',
         status: 'pending',
         timestamp: new Date(Date.now() - 7200000).toISOString(),
+        created_at: new Date(Date.now() - 7200000).toISOString(),
         description: 'Bitcoin withdrawal'
       },
       {
@@ -127,9 +190,152 @@ app.get('/api/transactions', (req, res) => {
         currency: 'USDT',
         status: 'completed',
         timestamp: new Date(Date.now() - 14400000).toISOString(),
+        created_at: new Date(Date.now() - 14400000).toISOString(),
         description: 'Transfer to @user123'
       }
     ]
+  });
+});
+
+app.get('/api/market/overview', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      trending: [
+        { symbol: 'BTC', name: 'Bitcoin', price: 68500, change: '+2.5%', volume: '28.5B' },
+        { symbol: 'ETH', name: 'Ethereum', price: 3850, change: '+1.8%', volume: '15.2B' },
+        { symbol: 'BNB', name: 'Binance Coin', price: 615, change: '+3.2%', volume: '2.1B' }
+      ],
+      gainers: [
+        { symbol: 'SOL', name: 'Solana', price: 185, change: '+8.5%', volume: '1.5B' },
+        { symbol: 'ADA', name: 'Cardano', price: 0.65, change: '+5.2%', volume: '800M' }
+      ],
+      losers: [
+        { symbol: 'DOT', name: 'Polkadot', price: 8.5, change: '-2.1%', volume: '450M' }
+      ]
+    }
+  });
+});
+
+// Market data by category
+app.get('/api/market/:category', (req, res) => {
+  const { category } = req.params;
+  
+  const marketData = {
+    trending: [
+      { symbol: 'BTC', name: 'Bitcoin', price: 68500, change: '+2.5%', volume: '28.5B' },
+      { symbol: 'ETH', name: 'Ethereum', price: 3850, change: '+1.8%', volume: '15.2B' },
+      { symbol: 'BNB', name: 'Binance Coin', price: 615, change: '+3.2%', volume: '2.1B' }
+    ],
+    gainers: [
+      { symbol: 'SOL', name: 'Solana', price: 185, change: '+8.5%', volume: '1.5B' },
+      { symbol: 'ADA', name: 'Cardano', price: 0.65, change: '+5.2%', volume: '800M' },
+      { symbol: 'MATIC', name: 'Polygon', price: 1.25, change: '+4.1%', volume: '600M' }
+    ],
+    losers: [
+      { symbol: 'DOT', name: 'Polkadot', price: 8.5, change: '-2.1%', volume: '450M' },
+      { symbol: 'XRP', name: 'Ripple', price: 0.52, change: '-1.5%', volume: '320M' }
+    ],
+    volume: [
+      { symbol: 'BTC', name: 'Bitcoin', price: 68500, change: '+2.5%', volume: '28.5B' },
+      { symbol: 'ETH', name: 'Ethereum', price: 3850, change: '+1.8%', volume: '15.2B' },
+      { symbol: 'USDT', name: 'Tether', price: 1.00, change: '+0.1%', volume: '12.8B' }
+    ]
+  };
+
+  res.json({
+    success: true,
+    data: marketData[category] || marketData.trending
+  });
+});
+
+app.get('/api/transactions', (req, res) => {
+  res.json({
+    success: true,
+    data: [
+      {
+        id: 'tx_001',
+        type: 'deposit',
+        amount: 500,
+        currency: 'THB',
+        status: 'completed',
+        timestamp: new Date(Date.now() - 3600000).toISOString(),
+        created_at: new Date(Date.now() - 3600000).toISOString(),
+        description: 'Bank transfer deposit'
+      },
+      {
+        id: 'tx_002',
+        type: 'withdraw',
+        amount: 0.005,
+        currency: 'BTC',
+        status: 'pending',
+        timestamp: new Date(Date.now() - 7200000).toISOString(),
+        created_at: new Date(Date.now() - 7200000).toISOString(),
+        description: 'Bitcoin withdrawal'
+      },
+      {
+        id: 'tx_003',
+        type: 'transfer',
+        amount: 100,
+        currency: 'USDT',
+        status: 'completed',
+        timestamp: new Date(Date.now() - 14400000).toISOString(),
+        created_at: new Date(Date.now() - 14400000).toISOString(),
+        description: 'Transfer to @user123'
+      }
+    ]
+  });
+});
+
+// Telegram validation endpoint (mock)
+app.post('/api/telegram/validate', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      valid: true,
+      user: {
+        id: 'demo_user_001',
+        username: 'demo_user',
+        first_name: 'Demo',
+        last_name: 'User'
+      }
+    }
+  });
+});
+
+// Additional wallet endpoints that might be called
+app.get('/api/deposit', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      methods: ['bank_transfer', 'qr_code'],
+      limits: { min: 50, max: 100000 },
+      fees: { bank_transfer: '0%', qr_code: '1%' }
+    }
+  });
+});
+
+app.get('/api/withdraw', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      methods: ['crypto', 'bank_transfer'],
+      limits: { min: 100, max: 50000 },
+      fees: { crypto: '0.5%', bank_transfer: '2%' }
+    }
+  });
+});
+
+// Exchange rates endpoint  
+app.get('/api/exchange/rates', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      'THB/USDT': 35.2,
+      'USDT/THB': 0.0284,
+      'BTC/THB': 2408000,
+      'ETH/THB': 135440
+    }
   });
 });
 

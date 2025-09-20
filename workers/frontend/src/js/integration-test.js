@@ -43,7 +43,7 @@ class IntegrationTester {
         
         try {
             // Test health check
-            const health = await window.walletAPI.request('/');
+            const health = await window.walletAPI.request('/api');
             this.addResult('API Health Check', health.status === 'OK', health.message);
             
             // Test wallet balance
