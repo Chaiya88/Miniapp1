@@ -13,14 +13,17 @@
     "format": "prettier --write src/**/*.js"
   },
   "dependencies": {
-    "telegraf": "^4.15.0",
-    "@cloudflare/workers-types": "^4.20231121.0"
+    "@cloudflare/workers-types": "^4.20231121.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "path": "^0.12.7",
+    "telegraf": "^4.15.0"
   },
   "devDependencies": {
-    "wrangler": "^3.0.0",
+    "dotenv": "^16.3.1",
     "eslint": "^8.50.0",
     "prettier": "^3.0.0",
-    "dotenv": "^16.3.1"
+    "wrangler": "^3.0.0"
   },
   "engines": {
     "node": ">=18.0.0"
