@@ -1958,13 +1958,249 @@ input:checked + .slider:before {
     margin-bottom: 0.75rem;
     border: 1px solid var(--border);
     overflow: hidden;
+    height: auto;
 }
 
 .chart-area {
-    height: 260px;
+    height: 200px;
+    min-height: 180px;
     background: var(--secondary);
     position: relative;
     overflow: hidden;
+}
+
+#perpetuals-tab .chart-area {
+    min-height: 160px;
+}
+
+/* Language Selector */
+.language-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+}
+
+.lang-code {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+}
+
+.language-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    z-index: 1000;
+    min-width: 180px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    display: none;
+}
+
+.language-dropdown.show {
+    display: block;
+}
+
+.language-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    color: var(--foreground);
+}
+
+.language-option:hover {
+    background: var(--secondary);
+}
+
+.language-option.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.language-option .flag {
+    font-size: 1.25rem;
+}
+
+.language-option .lang-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.language-option .lang-name {
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.language-option .lang-native {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+/* Cryptocurrency Icons */
+.crypto-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.875rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.crypto-icon.btc {
+    background: linear-gradient(135deg, #f7931a 0%, #ff9500 100%);
+}
+
+.crypto-icon.eth {
+    background: linear-gradient(135deg, #627eea 0%, #3c56d1 100%);
+}
+
+.crypto-icon.usdt {
+    background: linear-gradient(135deg, #26a17b 0%, #1e8b6c 100%);
+}
+
+.crypto-icon.bnb {
+    background: linear-gradient(135deg, #f3ba2f 0%, #e8a317 100%);
+}
+
+.crypto-icon.ada {
+    background: linear-gradient(135deg, #3468dc 0%, #2b5ce6 100%);
+}
+
+.crypto-icon.sol {
+    background: linear-gradient(135deg, #00d4aa 0%, #7c3aed 100%);
+}
+
+.crypto-icon.doge {
+    background: linear-gradient(135deg, #c2a633 0%, #b89e1b 100%);
+}
+
+.crypto-icon.matic {
+    background: linear-gradient(135deg, #8247e5 0%, #6c38cc 100%);
+}
+
+.crypto-icon.avax {
+    background: linear-gradient(135deg, #e84142 0%, #d32f2f 100%);
+}
+
+.crypto-icon.dot {
+    background: linear-gradient(135deg, #e6007a 0%, #c7006b 100%);
+}
+
+.crypto-icon.uni {
+    background: linear-gradient(135deg, #ff007a 0%, #e6006b 100%);
+}
+
+.crypto-icon.link {
+    background: linear-gradient(135deg, #2a5ada 0%, #1e4bb8 100%);
+}
+
+.crypto-icon.ltc {
+    background: linear-gradient(135deg, #bfbbbb 0%, #a5a1a1 100%);
+}
+
+.crypto-icon.bch {
+    background: linear-gradient(135deg, #8dc351 0%, #7bb946 100%);
+}
+
+.crypto-icon.xlm {
+    background: linear-gradient(135deg, #14b6e7 0%, #1196c7 100%);
+}
+
+.crypto-icon.vet {
+    background: linear-gradient(135deg, #15bdff 0%, #0ea5e9 100%);
+}
+
+.crypto-icon.trx {
+    background: linear-gradient(135deg, #ff060a 0%, #e6050a 100%);
+}
+
+.crypto-icon.eos {
+    background: linear-gradient(135deg, #000000 0%, #2d2d2d 100%);
+}
+
+.crypto-icon.xrp {
+    background: linear-gradient(135deg, #23292f 0%, #1a1f24 100%);
+}
+
+.crypto-icon.etc {
+    background: linear-gradient(135deg, #328332 0%, #2a6f2a 100%);
+}
+
+/* Enhanced Asset Cards with Icons */
+.asset-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: all 0.2s ease;
+}
+
+.asset-card:hover {
+    background: var(--secondary);
+    transform: translateY(-1px);
+}
+
+.asset-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.asset-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--foreground);
+}
+
+.asset-symbol {
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+    margin-top: 0.125rem;
+}
+
+.asset-price {
+    text-align: right;
+}
+
+.asset-amount {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--foreground);
+}
+
+.asset-value {
+    font-size: 0.8rem;
+    color: var(--muted-foreground);
+    margin-top: 0.125rem;
+}
+
+.asset-change {
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.asset-change.positive {
+    color: var(--success);
+}
+
+.asset-change.negative {
+    color: var(--destructive);
 }
 
 @media (max-width: 360px) {
@@ -1978,5 +2214,16 @@ input:checked + .slider:before {
     
     .stats-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .language-dropdown {
+        min-width: 160px;
+        right: -20px;
+    }
+    
+    .crypto-icon {
+        width: 1.75rem;
+        height: 1.75rem;
+        font-size: 0.8rem;
     }
 }

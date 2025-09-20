@@ -8,6 +8,7 @@ class DigitalWalletApp {
         this.currentTab = 'portfolio';
         this.isLoading = false;
         this.refreshInterval = null;
+        this.i18n = null;
         
         this.init();
     }
@@ -19,6 +20,9 @@ class DigitalWalletApp {
         console.log('🚀 Initializing Digital Wallet App...');
         
         try {
+            // Initialize i18n system
+            this.initializeI18n();
+            
             // Wait for APIs to be ready
             await this.waitForAPIs();
             
@@ -527,21 +531,21 @@ class DigitalWalletApp {
         if (!assetsList || !assets) return;
         
         assetsList.innerHTML = assets.map(asset => `
-            <div class="asset-item" data-asset-id="${asset.id}">
-                <div class="asset-info">
-                    <div class="asset-icon" style="background: linear-gradient(135deg, var(--primary), var(--accent));">
-                        ${asset.icon}
-                    </div>
-                    <div class="asset-details">
-                        <div class="asset-name">${asset.name}</div>
-                        <div class="asset-change ${asset.change_24h >= 0 ? 'positive' : 'negative'}">
-                            ${asset.change_24h >= 0 ? '+' : ''}${asset.change_24h.toFixed(2)}%
-                        </div>
-                    </div>
+            <div class="asset-card" data-asset-id="${asset.id}">
+                <div class="crypto-icon ${asset.icon || asset.id}">
+                    ${asset.symbol.charAt(0)}
                 </div>
-                <div class="asset-values">
-                    <div class="asset-price">$${asset.value_usd.toFixed(2)}</div>
-                    <div class="asset-amount">${asset.amount} ${asset.symbol}</div>
+                <div class="asset-info">
+                    <div class="asset-name">${asset.name}</div>
+                    <div class="asset-symbol">${asset.symbol}</div>
+                </div>
+                <div class="asset-price">
+                    <div class="asset-amount">฿${asset.value.toFixed(2)}</div>
+                    <div class="asset-value">${asset.balance} ${asset.symbol}</div>
+                </div>
+                <div class="asset-change ${asset.changeClass}">
+                    ${asset.change}
+                </div>
                 </div>
             </div>
         `).join('');
