@@ -237,6 +237,35 @@ class WalletAPI {
     }
 
     /**
+     * Validation APIs
+     */
+    async validateTelegramUserId(userId, context = 'frontend_validation') {
+        try {
+            const response = await this.request('/api/validate/telegram-user-id', {
+                method: 'POST',
+                body: JSON.stringify({ user_id: userId, context })
+            });
+            return response;
+        } catch (error) {
+            console.warn('Failed to validate Telegram User ID:', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    async validateUserData(userData) {
+        try {
+            const response = await this.request('/api/validate/user-data', {
+                method: 'POST',
+                body: JSON.stringify(userData)
+            });
+            return response;
+        } catch (error) {
+            console.warn('Failed to validate user data:', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
      * Get wallet balance
      */
     async getWalletBalance() {

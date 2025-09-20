@@ -50,7 +50,112 @@ app.use((req, res, next) => {
 // ===== TELEGRAM AUTHENTICATION HELPERS =====
 
 /**
- * Validate Telegram WebApp init data using HMAC
+ * Enhanced Telegram USER ID validation
+ */
+function validateTelegramUserId(userId) {
+  // Telegram USER ID validation rules:
+  // - Must be a positive integer
+  // - Must be between 1 and Number.MAX_SAFE_INTEGER
+  // - Cannot be common test/invalid values
+  
+  if (!userId && userId !== 0) {
+    return { valid: false, error: 'USER_ID_MISSING', message: 'User ID is required' };
+  }
+  
+  // Convert to number if string
+  const numericId = typeof userId === 'string' ? parseInt(userId, 10) : userId;
+  
+  // Check if valid number
+  if (isNaN(numericId) || !Number.isInteger(numericId)) {
+    return { valid: false, error: 'USER_ID_INVALID_FORMAT', message: 'User ID must be a valid integer' };
+  }
+  
+  // Check range
+  if (numericId <= 0) {
+    return { valid: false, error: 'USER_ID_TOO_SMALL', message: 'User ID must be positive' };
+  }
+  
+  if (numericId > Number.MAX_SAFE_INTEGER) {
+    return { valid: false, error: 'USER_ID_TOO_LARGE', message: 'User ID exceeds maximum value' };
+  }
+  
+  // Check for known test/invalid values
+  const invalidIds = [1, 2, 123456789, 987654321]; // Common test values
+  if (invalidIds.includes(numericId)) {
+    return { valid: false, error: 'USER_ID_TEST_VALUE', message: 'User ID appears to be a test value' };
+  }
+  
+  return { valid: true, id: numericId };
+}
+
+/**
+ * Enhanced user data validation
+ */
+function validateUserData(userData) {
+  const validation = {
+    valid: true,
+    errors: [],
+    warnings: []
+  };
+  
+  // Validate User ID
+  const userIdValidation = validateTelegramUserId(userData.id);
+  if (!userIdValidation.valid) {
+    validation.valid = false;
+    validation.errors.push({
+      field: 'id',
+      code: userIdValidation.error,
+      message: userIdValidation.message
+    });
+  }
+  
+  // Validate first_name
+  if (!userData.first_name || typeof userData.first_name !== 'string') {
+    validation.valid = false;
+    validation.errors.push({
+      field: 'first_name',
+      code: 'FIRST_NAME_REQUIRED',
+      message: 'First name is required and must be a string'
+    });
+  } else if (userData.first_name.length > 64) {
+    validation.warnings.push({
+      field: 'first_name',
+      code: 'FIRST_NAME_TOO_LONG',
+      message: 'First name is unusually long'
+    });
+  }
+  
+  // Validate username (optional but if present must be valid)
+  if (userData.username) {
+    if (typeof userData.username !== 'string') {
+      validation.errors.push({
+        field: 'username',
+        code: 'USERNAME_INVALID_TYPE',
+        message: 'Username must be a string'
+      });
+    } else if (userData.username.length > 32) {
+      validation.warnings.push({
+        field: 'username',
+        code: 'USERNAME_TOO_LONG',
+        message: 'Username is unusually long'
+      });
+    }
+  }
+  
+  // Validate language_code
+  if (userData.language_code && typeof userData.language_code !== 'string') {
+    validation.warnings.push({
+      field: 'language_code',
+      code: 'LANGUAGE_CODE_INVALID',
+      message: 'Language code should be a string'
+    });
+  }
+  
+  return validation;
+}
+
+/**
+ * Validate Telegram WebApp init data with enhanced USER ID validation
  */
 function validateTelegramInitData(initData) {
   try {
@@ -63,7 +168,8 @@ function validateTelegramInitData(initData) {
           first_name: 'Demo',
           last_name: 'User',
           username: 'demo_user',
-          language_code: 'en'
+          language_code: 'en',
+          validation: { valid: true, demo: true }
         };
       }
       return null;
@@ -80,10 +186,17 @@ function validateTelegramInitData(initData) {
     try {
       const user = JSON.parse(params.get('user'));
       
-      // Validate required user fields
-      if (!user.id || !user.first_name) {
-        console.error('Invalid user data structure');
+      // Enhanced user data validation
+      const validation = validateUserData(user);
+      
+      if (!validation.valid) {
+        console.error('User data validation failed:', validation.errors);
         return null;
+      }
+      
+      // Log warnings if any
+      if (validation.warnings.length > 0) {
+        console.warn('User data validation warnings:', validation.warnings);
       }
       
       return {
@@ -91,7 +204,8 @@ function validateTelegramInitData(initData) {
         first_name: user.first_name,
         last_name: user.last_name || '',
         username: user.username || '',
-        language_code: user.language_code || 'en'
+        language_code: user.language_code || 'en',
+        validation: validation
       };
       
     } catch (parseError) {
@@ -582,6 +696,110 @@ app.post('/api/session/cleanup', (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Session cleanup failed'
+    });
+  }
+});
+
+// ===== USER VALIDATION ENDPOINTS =====
+
+// Telegram USER ID validation endpoint
+app.post('/api/validate/telegram-user-id', (req, res) => {
+  try {
+    const { user_id, context } = req.body;
+    
+    if (!user_id && user_id !== 0) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'MISSING_USER_ID',
+          message: 'User ID is required for validation'
+        }
+      });
+    }
+    
+    const validation = validateTelegramUserId(user_id);
+    
+    if (validation.valid) {
+      res.json({
+        success: true,
+        data: {
+          user_id: validation.id,
+          valid: true,
+          context: context || 'standalone_validation',
+          validation_timestamp: new Date().toISOString()
+        }
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: validation.error,
+          message: validation.message,
+          field: 'user_id'
+        },
+        data: {
+          user_id: user_id,
+          valid: false,
+          context: context || 'standalone_validation',
+          validation_timestamp: new Date().toISOString()
+        }
+      });
+    }
+    
+  } catch (error) {
+    console.error('User ID validation error:', error);
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Failed to validate user ID'
+      }
+    });
+  }
+});
+
+// Enhanced user data validation endpoint
+app.post('/api/validate/user-data', (req, res) => {
+  try {
+    const userData = req.body;
+    
+    if (!userData || typeof userData !== 'object') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_REQUEST_BODY',
+          message: 'Valid user data object is required'
+        }
+      });
+    }
+    
+    const validation = validateUserData(userData);
+    
+    res.json({
+      success: true,
+      data: {
+        valid: validation.valid,
+        errors: validation.errors || [],
+        warnings: validation.warnings || [],
+        user_data: {
+          id: userData.id,
+          first_name: userData.first_name,
+          last_name: userData.last_name,
+          username: userData.username,
+          language_code: userData.language_code
+        },
+        validation_timestamp: new Date().toISOString()
+      }
+    });
+    
+  } catch (error) {
+    console.error('User data validation error:', error);
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Failed to validate user data'
+      }
     });
   }
 });
