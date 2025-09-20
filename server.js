@@ -23,9 +23,8 @@ const JWT_SECRET = process.env.JWT_SECRET || 'doglc-dev-secret-2024';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'doglc-refresh-secret-2024';
 const BOT_TOKEN = process.env.BOT_TOKEN || 'demo-bot-token';
 
-// In-memory stores for demo (use Redis/Database in production)
-const refreshTokens = new Set();
-const userSessions = new Map();
+// Database storage for persistent user data
+import { storage } from './server/storage.js';
 
 // Middleware
 app.use(cors({
@@ -240,139 +239,151 @@ function generateAccessToken(userData) {
 }
 
 /**
- * Generate refresh token with full user data
+ * Generate refresh token with database storage
  */
-function generateRefreshToken(userData) {
+async function generateRefreshToken(userData) {
   const token = crypto.randomBytes(64).toString('hex');
-  refreshTokens.add(token);
+  const expiresAt = new Date(Date.now() + (7 * 24 * 60 * 60 * 1000)); // 7 days
   
-  // Store full user data for refresh
-  userSessions.set(token, {
-    telegram_id: userData.id,
-    first_name: userData.first_name,
-    last_name: userData.last_name,
-    username: userData.username,
-    language_code: userData.language_code,
-    created_at: Date.now(),
-    expires_at: Date.now() + (7 * 24 * 60 * 60 * 1000) // 7 days
-  });
-  
-  return token;
+  try {
+    // Store session in database
+    await storage.createSession({
+      telegram_user_id: BigInt(userData.id),
+      refresh_token: token,
+      device_info: 'Unknown',
+      ip_address: 'Unknown', 
+      user_agent: 'Unknown',
+      expires_at: expiresAt,
+      is_active: true,
+      activity_count: 0
+    });
+    
+    return token;
+  } catch (error) {
+    console.error('Failed to generate refresh token:', error);
+    throw error;
+  }
 }
 
 /**
- * Validate refresh token
+ * Validate refresh token with database
  */
-function isValidRefreshToken(token) {
-  if (!refreshTokens.has(token)) return false;
-  
-  const session = userSessions.get(token);
-  if (!session || session.expires_at < Date.now()) {
-    refreshTokens.delete(token);
-    userSessions.delete(token);
+async function isValidRefreshToken(token) {
+  try {
+    const session = await storage.getSession(token);
+    
+    if (!session || session.expires_at < new Date()) {
+      if (session) {
+        await storage.revokeSession(token);
+      }
+      return false;
+    }
+    
+    return true;
+  } catch (error) {
+    console.error('Token validation error:', error);
     return false;
   }
-  
-  return true;
 }
 
 /**
- * Get user data from refresh token
+ * Get user data from refresh token with database
  */
-function getUserFromRefreshToken(token) {
-  const session = userSessions.get(token);
-  if (!session) return null;
-  
-  return {
-    id: session.telegram_id,
-    first_name: session.first_name,
-    last_name: session.last_name,
-    username: session.username,
-    language_code: session.language_code
-  };
-}
-
-/**
- * Revoke refresh token
- */
-function revokeRefreshToken(token) {
-  refreshTokens.delete(token);
-  userSessions.delete(token);
-}
-
-/**
- * Find user session by telegram ID
- */
-function findUserSession(telegramId) {
-  for (const [token, session] of userSessions.entries()) {
-    if (session.telegram_id === telegramId) {
-      return { ...session, token };
-    }
+async function getUserFromRefreshToken(token) {
+  try {
+    const session = await storage.getSession(token);
+    if (!session) return null;
+    
+    // Get user data from telegram_users table
+    const user = await storage.getTelegramUser(session.telegram_user_id);
+    if (!user) return null;
+    
+    return {
+      id: Number(user.telegram_id),
+      first_name: user.first_name,
+      last_name: user.last_name,
+      username: user.username,
+      language_code: user.language_code
+    };
+  } catch (error) {
+    console.error('Get user from refresh token error:', error);
+    return null;
   }
-  return null;
 }
 
 /**
- * Update session activity
+ * Revoke refresh token with database
  */
-function updateSessionActivity(telegramId, action, details) {
-  for (const [token, session] of userSessions.entries()) {
-    if (session.telegram_id === telegramId) {
-      session.last_activity = Date.now();
-      session.activity_count = (session.activity_count || 0) + 1;
-      
-      // Log activity for monitoring
+async function revokeRefreshToken(token) {
+  try {
+    await storage.revokeSession(token);
+  } catch (error) {
+    console.error('Revoke refresh token error:', error);
+  }
+}
+
+/**
+ * Find user session by telegram ID with database
+ */
+async function findUserSession(telegramId) {
+  try {
+    const session = await storage.getSessionByTelegramId(BigInt(telegramId));
+    if (!session) return null;
+    
+    return {
+      telegram_id: Number(session.telegram_user_id),
+      token: session.refresh_token,
+      created_at: session.created_at.getTime(),
+      expires_at: session.expires_at.getTime(),
+      last_activity: session.last_activity?.getTime() || session.created_at.getTime(),
+      activity_count: session.activity_count,
+      device_info: session.device_info,
+      ip_address: session.ip_address,
+      user_agent: session.user_agent
+    };
+  } catch (error) {
+    console.error('Find user session error:', error);
+    return null;
+  }
+}
+
+/**
+ * Update session activity with database
+ */
+async function updateSessionActivity(telegramId, action, details) {
+  try {
+    const success = await storage.updateSessionActivity(BigInt(telegramId), action, details);
+    
+    // Log activity for monitoring
+    if (success) {
       console.log(`Session activity [${telegramId}]: ${action}`, details || '');
-      
-      return true;
     }
-  }
-  return false;
-}
-
-/**
- * Cleanup expired sessions
- */
-function cleanupExpiredSessions() {
-  const now = Date.now();
-  let cleaned = 0;
-  const totalBefore = userSessions.size;
-  
-  for (const [token, session] of userSessions.entries()) {
-    if (session.expires_at < now) {
-      revokeRefreshToken(token);
-      cleaned++;
-    }
-  }
-  
-  const active = userSessions.size;
-  
-  if (cleaned > 0) {
-    console.log(`🧹 Session cleanup: removed ${cleaned} expired sessions, ${active} active sessions remaining`);
-  }
-  
-  return { cleaned, active, total_before: totalBefore };
-}
-
-/**
- * Enhanced session validation with activity tracking
- */
-function validateSessionWithActivity(token, req) {
-  if (!isValidRefreshToken(token)) {
+    
+    return success;
+  } catch (error) {
+    console.error('Update session activity error:', error);
     return false;
   }
-  
-  const session = userSessions.get(token);
-  if (session) {
-    // Update session metadata
-    session.last_activity = Date.now();
-    session.ip_address = req.ip || req.headers['x-forwarded-for'] || 'unknown';
-    session.user_agent = req.headers['user-agent'] || 'unknown';
-    session.activity_count = (session.activity_count || 0) + 1;
-  }
-  
-  return true;
 }
+
+/**
+ * Cleanup expired sessions with database
+ */
+async function cleanupExpiredSessions() {
+  try {
+    const result = await storage.cleanupExpiredSessions();
+    
+    if (result.cleaned > 0) {
+      console.log(`🧹 Session cleanup: removed ${result.cleaned} expired sessions, ${result.active} active sessions remaining`);
+    }
+    
+    return result;
+  } catch (error) {
+    console.error('Cleanup expired sessions error:', error);
+    return { cleaned: 0, active: 0, total_before: 0 };
+  }
+}
+
 
 /**
  * JWT Authentication middleware with activity tracking
@@ -464,9 +475,43 @@ app.post('/auth/telegram/webapp/verify', async (req, res) => {
       });
     }
 
+    // Create or update Telegram user in database before generating tokens
+    try {
+      // Try to get existing user first
+      const existingUser = await storage.getTelegramUser(BigInt(userData.id));
+      
+      if (existingUser) {
+        // Update existing user information
+        await storage.updateTelegramUser(BigInt(userData.id), {
+          first_name: userData.first_name,
+          last_name: userData.last_name,
+          username: userData.username,
+          language_code: userData.language_code || 'en',
+          last_seen: new Date()
+        });
+      } else {
+        // Create new user
+        await storage.createTelegramUser({
+          telegram_id: BigInt(userData.id),
+          first_name: userData.first_name,
+          last_name: userData.last_name,
+          username: userData.username,
+          language_code: userData.language_code || 'en',
+          is_bot: false,
+          is_premium: userData.is_premium || false
+        });
+      }
+    } catch (userError) {
+      console.error('Failed to persist Telegram user:', userError);
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to create user session'
+      });
+    }
+
     // Generate JWT tokens
     const accessToken = generateAccessToken(userData);
-    const refreshToken = generateRefreshToken(userData);
+    const refreshToken = await generateRefreshToken(userData);
     
     res.json({
       success: true,
@@ -495,18 +540,18 @@ app.post('/auth/telegram/webapp/verify', async (req, res) => {
 });
 
 // Token refresh endpoint
-app.post('/auth/refresh', (req, res) => {
+app.post('/auth/refresh', async (req, res) => {
   try {
     const refreshToken = req.body.refresh_token;
     
-    if (!refreshToken || !isValidRefreshToken(refreshToken)) {
+    if (!refreshToken || !(await isValidRefreshToken(refreshToken))) {
       return res.status(401).json({
         success: false,
         error: 'Invalid refresh token'
       });
     }
 
-    const userData = getUserFromRefreshToken(refreshToken);
+    const userData = await getUserFromRefreshToken(refreshToken);
     const newAccessToken = generateAccessToken(userData);
     
     res.json({
@@ -528,12 +573,12 @@ app.post('/auth/refresh', (req, res) => {
 });
 
 // Logout endpoint
-app.post('/auth/logout', (req, res) => {
+app.post('/auth/logout', async (req, res) => {
   try {
     const refreshToken = req.body.refresh_token;
     
     if (refreshToken) {
-      revokeRefreshToken(refreshToken);
+      await revokeRefreshToken(refreshToken);
     }
     
     res.json({
@@ -553,10 +598,10 @@ app.post('/auth/logout', (req, res) => {
 // ===== SESSION MANAGEMENT ENDPOINTS =====
 
 // Session status endpoint
-app.get('/api/session/status', authenticateToken, (req, res) => {
+app.get('/api/session/status', authenticateToken, async (req, res) => {
   try {
     const user = req.user;
-    const session = findUserSession(user.telegram_id);
+    const session = await findUserSession(user.telegram_id);
     
     if (!session) {
       return res.status(404).json({
@@ -594,10 +639,10 @@ app.get('/api/session/status', authenticateToken, (req, res) => {
 });
 
 // Session info endpoint
-app.get('/api/session/info', authenticateToken, (req, res) => {
+app.get('/api/session/info', authenticateToken, async (req, res) => {
   try {
     const user = req.user;
-    const session = findUserSession(user.telegram_id);
+    const session = await findUserSession(user.telegram_id);
     
     if (!session) {
       return res.status(404).json({
@@ -643,13 +688,13 @@ app.get('/api/session/info', authenticateToken, (req, res) => {
 });
 
 // Session activity endpoint  
-app.post('/api/session/activity', authenticateToken, (req, res) => {
+app.post('/api/session/activity', authenticateToken, async (req, res) => {
   try {
     const user = req.user;
     const { action, details } = req.body;
     
     // Update session activity
-    const sessionUpdated = updateSessionActivity(user.telegram_id, action, details);
+    const sessionUpdated = await updateSessionActivity(user.telegram_id, action, details);
     
     if (!sessionUpdated) {
       return res.status(404).json({
@@ -677,9 +722,9 @@ app.post('/api/session/activity', authenticateToken, (req, res) => {
 });
 
 // Session cleanup endpoint (admin only - for demo purposes)
-app.post('/api/session/cleanup', (req, res) => {
+app.post('/api/session/cleanup', async (req, res) => {
   try {
-    const cleanupResult = cleanupExpiredSessions();
+    const cleanupResult = await cleanupExpiredSessions();
     
     res.json({
       success: true,
