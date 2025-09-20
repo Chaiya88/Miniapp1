@@ -66,10 +66,10 @@ class WalletAPI {
     }
 
     /**
-     * Get market data
+     * Get market data (enhanced)
      */
     async getMarketData(category = 'trending') {
-        return await this.request(`/api/market/${category}`);
+        return await this.request(`/api/market/data?category=${category}`);
     }
 
     /**
@@ -93,6 +93,71 @@ class WalletAPI {
      */
     async getUserProfile() {
         return await this.request('/api/user/profile');
+    }
+
+    // ===== NEW MARKET & PERPETUALS API METHODS =====
+
+    /**
+     * Get real-time crypto prices
+     */
+    async getCryptoPrices() {
+        return await this.request('/api/market/prices');
+    }
+
+    /**
+     * Get chart data for symbol
+     */
+    async getChartData(symbol, timeframe = '1h', limit = 24) {
+        return await this.request(`/api/market/charts/${symbol}?timeframe=${timeframe}&limit=${limit}`);
+    }
+
+    /**
+     * Get perpetual positions
+     */
+    async getPerpetualPositions() {
+        return await this.request('/api/perpetuals/positions');
+    }
+
+    /**
+     * Open perpetual position
+     */
+    async openPerpetualPosition(symbol, side, amount, leverage, price) {
+        return await this.request('/api/perpetuals/open', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                symbol,
+                side,
+                amount,
+                leverage,
+                price
+            })
+        });
+    }
+
+    /**
+     * Close perpetual position
+     */
+    async closePerpetualPosition(positionId) {
+        return await this.request('/api/perpetuals/close', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                position_id: positionId
+            })
+        });
+    }
+
+    /**
+     * Get price for specific symbol
+     */
+    async getPrice(symbol) {
+        const prices = await this.getCryptoPrices();
+        return prices.data[symbol] || null;
     }
 
     /**
@@ -144,6 +209,29 @@ class WalletAPI {
             hour: '2-digit',
             minute: '2-digit'
         }).format(date);
+    }
+
+    /**
+     * Format large numbers (K, M, B)
+     */
+    formatLargeNumber(num) {
+        if (num >= 1e9) {
+            return (num / 1e9).toFixed(1) + 'B';
+        } else if (num >= 1e6) {
+            return (num / 1e6).toFixed(1) + 'M';
+        } else if (num >= 1e3) {
+            return (num / 1e3).toFixed(1) + 'K';
+        }
+        return num.toString();
+    }
+
+    /**
+     * Get formatted price change
+     */
+    getFormattedPriceChange(changePercentage) {
+        const isPositive = changePercentage >= 0;
+        const prefix = isPositive ? '+' : '';
+        return `${prefix}${changePercentage.toFixed(2)}%`;
     }
 }
 

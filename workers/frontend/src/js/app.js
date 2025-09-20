@@ -913,14 +913,38 @@ window.sortMarket = (sortBy) => {
 };
 
 // Perpetuals Trading Functions
-window.openPosition = (side) => {
-    const amount = document.getElementById('trade-amount')?.value || '100';
-    const leverage = document.querySelector('.leverage-btn.active')?.dataset.leverage || '1';
-    window.app?.showToast(`Opening ${side} position: $${amount} at ${leverage}x leverage`, 'success');
+window.openPosition = async (side) => {
+    const amount = parseFloat(document.getElementById('trade-amount')?.value || '100');
+    const leverage = parseInt(document.querySelector('.leverage-btn.active')?.dataset.leverage || '1');
+    const entryPrice = parseFloat(document.getElementById('entry-price')?.value || '43256.78');
+    
+    try {
+        const result = await window.walletAPI.openPerpetualPosition('BTC/USD', side, amount, leverage, entryPrice);
+        if (result.success) {
+            window.app?.showToast(`${side.toUpperCase()} position opened: $${amount} at ${leverage}x`, 'success');
+            // Refresh positions list
+            window.app?.loadPerpetualPositions();
+        } else {
+            window.app?.showToast(`Failed to open position: ${result.error}`, 'error');
+        }
+    } catch (error) {
+        window.app?.showToast(`Error opening position: ${error.message}`, 'error');
+    }
 };
 
-window.closePosition = (positionId) => {
-    window.app?.showToast(`Closing position: ${positionId}`, 'info');
+window.closePosition = async (positionId) => {
+    try {
+        const result = await window.walletAPI.closePerpetualPosition(positionId);
+        if (result.success) {
+            window.app?.showToast(`Position closed successfully. P&L: $${result.data.pnl}`, 'success');
+            // Refresh positions list
+            window.app?.loadPerpetualPositions();
+        } else {
+            window.app?.showToast(`Failed to close position: ${result.error}`, 'error');
+        }
+    } catch (error) {
+        window.app?.showToast(`Error closing position: ${error.message}`, 'error');
+    }
 };
 
 window.selectLeverage = (leverage) => {

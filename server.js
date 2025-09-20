@@ -23,6 +23,9 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
 }));
 
+// Parse JSON bodies
+app.use(express.json());
+
 // Security headers middleware
 app.use((req, res, next) => {
   res.header('X-Content-Type-Options', 'nosniff');
@@ -52,15 +55,18 @@ app.get('/health', (req, res) => {
 // Root API endpoint (for integration tests)
 app.get('/api', (req, res) => {
   res.json({
-    status: 'OK',
-    message: 'DOGLC Digital Wallet API is running',
-    service: 'doglc-frontend-replit',
-    version: '1.0.0-replit',
-    timestamp: new Date().toISOString()
+    success: true,
+    data: {
+      status: 'OK',
+      message: 'DOGLC Digital Wallet API is running',
+      service: 'doglc-frontend-replit',
+      version: '1.0.0-replit',
+      timestamp: new Date().toISOString()
+    }
   });
 });
 
-// API endpoints (mock for demo)
+// Enhanced API endpoints (mock for demo)
 app.get('/api/user/profile', (req, res) => {
   res.json({
     success: true,
@@ -407,6 +413,222 @@ app.use((err, req, res, next) => {
   res.status(500).json({ 
     error: 'Internal server error',
     message: 'Something went wrong on our end'
+  });
+});
+
+// ===== NEW MARKET & PERPETUALS ENDPOINTS =====
+
+// Real-time crypto prices endpoint
+app.get('/api/market/prices', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      'BTC': {
+        symbol: 'BTC',
+        name: 'Bitcoin',
+        price: 43256.78,
+        change_24h: 2.34,
+        change_percentage: 2.34,
+        volume_24h: 28500000000,
+        market_cap: 850000000000,
+        high_24h: 44120,
+        low_24h: 42890,
+        last_updated: new Date().toISOString()
+      },
+      'ETH': {
+        symbol: 'ETH',
+        name: 'Ethereum',
+        price: 2650.45,
+        change_24h: 1.8,
+        change_percentage: 1.8,
+        volume_24h: 15200000000,
+        market_cap: 320000000000,
+        high_24h: 2680,
+        low_24h: 2620,
+        last_updated: new Date().toISOString()
+      },
+      'USDT': {
+        symbol: 'USDT',
+        name: 'Tether',
+        price: 1.00,
+        change_24h: 0.1,
+        change_percentage: 0.1,
+        volume_24h: 45000000000,
+        market_cap: 95000000000,
+        high_24h: 1.001,
+        low_24h: 0.999,
+        last_updated: new Date().toISOString()
+      }
+    }
+  });
+});
+
+// Enhanced market data endpoint
+app.get('/api/market/data', (req, res) => {
+  const category = req.query.category || 'trending';
+  
+  const marketItems = [
+    {
+      symbol: 'BTC',
+      name: 'Bitcoin',
+      price: 43256.78,
+      change_percentage: 2.34,
+      volume_24h: 28500000000,
+      market_cap: 850000000000,
+      rank: 1
+    },
+    {
+      symbol: 'ETH',
+      name: 'Ethereum', 
+      price: 2650.45,
+      change_percentage: 1.8,
+      volume_24h: 15200000000,
+      market_cap: 320000000000,
+      rank: 2
+    },
+    {
+      symbol: 'USDT',
+      name: 'Tether',
+      price: 1.00,
+      change_percentage: 0.1,
+      volume_24h: 45000000000,
+      market_cap: 95000000000,
+      rank: 3
+    }
+  ];
+
+  // Filter based on category
+  let filteredData = marketItems;
+  if (category === 'gainers') {
+    filteredData = marketItems.filter(item => item.change_percentage > 0)
+                             .sort((a, b) => b.change_percentage - a.change_percentage);
+  } else if (category === 'losers') {
+    filteredData = marketItems.filter(item => item.change_percentage < 0)
+                             .sort((a, b) => a.change_percentage - b.change_percentage);
+  }
+
+  res.json({
+    success: true,
+    data: filteredData,
+    category,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Chart data endpoint
+app.get('/api/market/charts/:symbol', (req, res) => {
+  const { symbol } = req.params;
+  const { timeframe = '1h', limit = 24 } = req.query;
+  
+  // Generate mock chart data
+  const basePrice = symbol === 'BTC' ? 43256.78 : symbol === 'ETH' ? 2650.45 : 1.00;
+  const chartData = [];
+  
+  for (let i = parseInt(limit) - 1; i >= 0; i--) {
+    const timestamp = new Date(Date.now() - i * 3600000).toISOString();
+    const variation = (Math.random() - 0.5) * 0.05; // ±2.5% variation
+    const price = basePrice * (1 + variation);
+    
+    chartData.push({
+      timestamp,
+      open: price * 0.999,
+      high: price * 1.002,
+      low: price * 0.998,
+      close: price,
+      volume: Math.random() * 1000000000
+    });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      symbol,
+      timeframe,
+      data: chartData
+    }
+  });
+});
+
+// Perpetuals positions endpoint
+app.get('/api/perpetuals/positions', (req, res) => {
+  res.json({
+    success: true,
+    data: [
+      {
+        id: 'pos_001',
+        symbol: 'BTC/USD',
+        side: 'long',
+        size: 0.0046,
+        leverage: 10,
+        entry_price: 42890.50,
+        mark_price: 43256.78,
+        pnl: 24.50,
+        pnl_percentage: 1.25,
+        margin: 200.00,
+        liquidation_price: 39131.10,
+        timestamp: new Date(Date.now() - 3600000).toISOString(),
+        status: 'open'
+      }
+    ]
+  });
+});
+
+// Open perpetual position endpoint
+app.post('/api/perpetuals/open', express.json(), (req, res) => {
+  const { symbol, side, amount, leverage, price } = req.body;
+  
+  // Mock validation
+  if (!symbol || !side || !amount || !leverage) {
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required parameters'
+    });
+  }
+
+  const position = {
+    id: `pos_${Date.now()}`,
+    symbol,
+    side,
+    size: amount / price,
+    leverage,
+    entry_price: price,
+    mark_price: price,
+    pnl: 0,
+    pnl_percentage: 0,
+    margin: amount,
+    liquidation_price: price * (side === 'long' ? (1 - 0.9/leverage) : (1 + 0.9/leverage)),
+    timestamp: new Date().toISOString(),
+    status: 'open'
+  };
+
+  res.json({
+    success: true,
+    data: position,
+    message: `${side.toUpperCase()} position opened successfully`
+  });
+});
+
+// Close perpetual position endpoint  
+app.post('/api/perpetuals/close', express.json(), (req, res) => {
+  const { position_id } = req.body;
+  
+  if (!position_id) {
+    return res.status(400).json({
+      success: false,
+      error: 'Position ID is required'
+    });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      position_id,
+      status: 'closed',
+      close_price: 43256.78,
+      pnl: 24.50,
+      timestamp: new Date().toISOString()
+    },
+    message: 'Position closed successfully'
   });
 });
 
