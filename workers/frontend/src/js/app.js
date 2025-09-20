@@ -801,7 +801,8 @@ window.showSettings = () => window.app?.switchTab('settings');
 
 // New action button functions
 window.buyTokens = () => window.app?.showToast('Buy feature coming soon!', 'info');
-window.earnRewards = () => window.app?.showToast('Earn feature coming soon!', 'info');
+window.swapAndBridge = () => window.app?.showToast('Swap & Bridge feature coming soon!', 'info');
+window.openPerpetuals = () => window.app?.showToast('Perpetuals Trading feature coming soon!', 'info');
 window.toggleBalanceVisibility = () => {
     const balanceElement = document.getElementById('total-balance');
     if (balanceElement) {
