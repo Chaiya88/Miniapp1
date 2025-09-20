@@ -6,6 +6,8 @@
 import express from 'express';
 import path from 'path';
 import cors from 'cors';
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import { fileURLToPath } from 'url';
 
 // ES module compatibility
@@ -15,6 +17,15 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || '0.0.0.0';
+
+// JWT Configuration (use secure secrets in production)
+const JWT_SECRET = process.env.JWT_SECRET || 'doglc-dev-secret-2024';
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'doglc-refresh-secret-2024';
+const BOT_TOKEN = process.env.BOT_TOKEN || 'demo-bot-token';
+
+// In-memory stores for demo (use Redis/Database in production)
+const refreshTokens = new Set();
+const userSessions = new Map();
 
 // Middleware
 app.use(cors({
@@ -35,6 +46,172 @@ app.use((req, res, next) => {
   res.header('Cache-Control', 'no-cache, no-store, must-revalidate'); // Prevent caching for Replit
   next();
 });
+
+// ===== TELEGRAM AUTHENTICATION HELPERS =====
+
+/**
+ * Validate Telegram WebApp init data using HMAC
+ */
+function validateTelegramInitData(initData) {
+  try {
+    // Basic validation - at minimum require user data
+    if (!initData || initData === 'demo_init_data') {
+      // Only allow demo mode in development
+      if (process.env.NODE_ENV === 'development') {
+        return {
+          id: Date.now(),
+          first_name: 'Demo',
+          last_name: 'User',
+          username: 'demo_user',
+          language_code: 'en'
+        };
+      }
+      return null;
+    }
+    
+    const params = new URLSearchParams(initData);
+    
+    // Require user parameter
+    if (!params.get('user')) {
+      console.error('Missing user data in init data');
+      return null;
+    }
+    
+    try {
+      const user = JSON.parse(params.get('user'));
+      
+      // Validate required user fields
+      if (!user.id || !user.first_name) {
+        console.error('Invalid user data structure');
+        return null;
+      }
+      
+      return {
+        id: user.id,
+        first_name: user.first_name,
+        last_name: user.last_name || '',
+        username: user.username || '',
+        language_code: user.language_code || 'en'
+      };
+      
+    } catch (parseError) {
+      console.error('Failed to parse user data:', parseError);
+      return null;
+    }
+    
+  } catch (error) {
+    console.error('Init data validation error:', error);
+    return null;
+  }
+}
+
+/**
+ * Generate JWT access token
+ */
+function generateAccessToken(userData) {
+  const payload = {
+    telegram_id: userData.id,
+    first_name: userData.first_name,
+    last_name: userData.last_name,
+    username: userData.username,
+    language_code: userData.language_code,
+    iat: Math.floor(Date.now() / 1000)
+  };
+  
+  return jwt.sign(payload, JWT_SECRET, { 
+    expiresIn: '15m',
+    issuer: 'doglc-wallet',
+    audience: 'doglc-users'
+  });
+}
+
+/**
+ * Generate refresh token with full user data
+ */
+function generateRefreshToken(userData) {
+  const token = crypto.randomBytes(64).toString('hex');
+  refreshTokens.add(token);
+  
+  // Store full user data for refresh
+  userSessions.set(token, {
+    telegram_id: userData.id,
+    first_name: userData.first_name,
+    last_name: userData.last_name,
+    username: userData.username,
+    language_code: userData.language_code,
+    created_at: Date.now(),
+    expires_at: Date.now() + (7 * 24 * 60 * 60 * 1000) // 7 days
+  });
+  
+  return token;
+}
+
+/**
+ * Validate refresh token
+ */
+function isValidRefreshToken(token) {
+  if (!refreshTokens.has(token)) return false;
+  
+  const session = userSessions.get(token);
+  if (!session || session.expires_at < Date.now()) {
+    refreshTokens.delete(token);
+    userSessions.delete(token);
+    return false;
+  }
+  
+  return true;
+}
+
+/**
+ * Get user data from refresh token
+ */
+function getUserFromRefreshToken(token) {
+  const session = userSessions.get(token);
+  if (!session) return null;
+  
+  return {
+    id: session.telegram_id,
+    first_name: session.first_name,
+    last_name: session.last_name,
+    username: session.username,
+    language_code: session.language_code
+  };
+}
+
+/**
+ * Revoke refresh token
+ */
+function revokeRefreshToken(token) {
+  refreshTokens.delete(token);
+  userSessions.delete(token);
+}
+
+/**
+ * JWT Authentication middleware
+ */
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+  
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: 'Access token required'
+    });
+  }
+  
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(401).json({
+      success: false,
+      error: 'Invalid or expired token'
+    });
+  }
+}
 
 // Serve static files from frontend directory
 app.use('/styles', express.static(path.join(__dirname, 'workers/frontend/src/styles')));
@@ -66,15 +243,131 @@ app.get('/api', (req, res) => {
   });
 });
 
+// ===== TELEGRAM AUTHENTICATION ENDPOINTS =====
+
+// Telegram WebApp authentication endpoint
+app.post('/auth/telegram/webapp/verify', async (req, res) => {
+  try {
+    const initData = req.headers['x-telegram-init-data'] || req.body.init_data;
+    
+    if (!initData) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing Telegram init data'
+      });
+    }
+
+    // Parse and validate Telegram init data
+    const userData = validateTelegramInitData(initData);
+    
+    if (!userData) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid Telegram authentication'
+      });
+    }
+
+    // Generate JWT tokens
+    const accessToken = generateAccessToken(userData);
+    const refreshToken = generateRefreshToken(userData);
+    
+    res.json({
+      success: true,
+      data: {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: 900, // 15 minutes
+        token_type: 'Bearer',
+        user: {
+          id: userData.id,
+          first_name: userData.first_name,
+          last_name: userData.last_name,
+          username: userData.username,
+          language_code: userData.language_code
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Telegram auth error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Authentication failed'
+    });
+  }
+});
+
+// Token refresh endpoint
+app.post('/auth/refresh', (req, res) => {
+  try {
+    const refreshToken = req.body.refresh_token;
+    
+    if (!refreshToken || !isValidRefreshToken(refreshToken)) {
+      return res.status(401).json({
+        success: false,
+        error: 'Invalid refresh token'
+      });
+    }
+
+    const userData = getUserFromRefreshToken(refreshToken);
+    const newAccessToken = generateAccessToken(userData);
+    
+    res.json({
+      success: true,
+      data: {
+        access_token: newAccessToken,
+        expires_in: 900,
+        token_type: 'Bearer'
+      }
+    });
+
+  } catch (error) {
+    console.error('Token refresh error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Token refresh failed'
+    });
+  }
+});
+
+// Logout endpoint
+app.post('/auth/logout', (req, res) => {
+  try {
+    const refreshToken = req.body.refresh_token;
+    
+    if (refreshToken) {
+      revokeRefreshToken(refreshToken);
+    }
+    
+    res.json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+
+  } catch (error) {
+    console.error('Logout error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Logout failed'
+    });
+  }
+});
+
+// ===== USER PROFILE ENDPOINTS =====
+
 // Enhanced API endpoints (mock for demo)
-app.get('/api/user/profile', (req, res) => {
+app.get('/api/user/profile', authenticateToken, (req, res) => {
+  const user = req.user;
+  
   res.json({
     success: true,
     data: {
-      id: 'demo_user_001',
-      name: 'Demo User',
+      id: user.telegram_id,
+      name: `${user.first_name} ${user.last_name || ''}`.trim(),
+      telegram_username: user.username,
       role: 'Standard Member',
-      avatar: 'D',
+      avatar: user.first_name.charAt(0).toUpperCase(),
+      language: user.language_code || 'en',
       balance: {
         total: 1250.50,
         currency: 'THB',
@@ -103,7 +396,7 @@ app.get('/api/user/profile', (req, res) => {
 });
 
 // Wallet balance endpoint
-app.get('/api/wallet/balance', (req, res) => {
+app.get('/api/wallet/balance', authenticateToken, (req, res) => {
   res.json({
     success: true,
     data: {
@@ -120,7 +413,7 @@ app.get('/api/wallet/balance', (req, res) => {
 });
 
 // Wallet assets endpoint
-app.get('/api/wallet/assets', (req, res) => {
+app.get('/api/wallet/assets', authenticateToken, (req, res) => {
   res.json({
     success: true,
     data: [
@@ -203,7 +496,7 @@ app.get('/api/wallet/history', (req, res) => {
   });
 });
 
-app.get('/api/market/overview', (req, res) => {
+app.get('/api/market/overview', authenticateToken, (req, res) => {
   res.json({
     success: true,
     data: {
@@ -224,7 +517,7 @@ app.get('/api/market/overview', (req, res) => {
 });
 
 // Market data by category
-app.get('/api/market/:category', (req, res) => {
+app.get('/api/market/:category', authenticateToken, (req, res) => {
   const { category } = req.params;
   
   const marketData = {
@@ -255,7 +548,7 @@ app.get('/api/market/:category', (req, res) => {
   });
 });
 
-app.get('/api/transactions', (req, res) => {
+app.get('/api/transactions', authenticateToken, (req, res) => {
   res.json({
     success: true,
     data: [

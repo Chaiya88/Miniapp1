@@ -6,28 +6,62 @@ class WalletAPI {
     constructor() {
         this.baseURL = window.location.origin; // Use same domain and port as frontend
         this.timeout = 10000; // 10 seconds
+        this.accessToken = localStorage.getItem('access_token');
+        this.refreshToken = localStorage.getItem('refresh_token');
+        this.isAuthenticated = false;
     }
 
     /**
-     * Make API request with error handling
+     * Make API request with error handling and auto-authentication
      */
     async request(endpoint, options = {}) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
         try {
+            // Add authentication header if token exists
+            const headers = {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+
+            if (this.accessToken) {
+                headers['Authorization'] = `Bearer ${this.accessToken}`;
+            }
+
             const response = await fetch(`${this.baseURL}${endpoint}`, {
                 method: 'GET',
-                headers: {
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    ...options.headers
-                },
+                headers,
                 signal: controller.signal,
                 ...options
             });
 
             clearTimeout(timeoutId);
+
+            // Handle authentication errors
+            if (response.status === 401) {
+                console.warn('Authentication required, attempting token refresh...');
+                const refreshed = await this.refreshAccessToken();
+                
+                if (refreshed) {
+                    // Retry the request with new token
+                    headers['Authorization'] = `Bearer ${this.accessToken}`;
+                    const retryResponse = await fetch(`${this.baseURL}${endpoint}`, {
+                        method: options.method || 'GET',
+                        headers,
+                        signal: controller.signal,
+                        ...options
+                    });
+                    
+                    if (retryResponse.ok) {
+                        const data = await retryResponse.json();
+                        return data;
+                    }
+                }
+                
+                throw new Error('Authentication failed');
+            }
 
             if (!response.ok) {
                 throw new Error(`API Error: ${response.status} ${response.statusText}`);
@@ -163,15 +197,125 @@ class WalletAPI {
     }
 
     /**
-     * Validate Telegram init data
+     * Authenticate with Telegram WebApp
      */
-    async validateTelegramUser(initData) {
-        return await this.request('/api/telegram/validate', {
-            method: 'POST',
-            headers: {
-                'X-Telegram-Init-Data': initData
+    async authenticateWithTelegram() {
+        try {
+            // Get Telegram init data
+            const initData = window.Telegram?.WebApp?.initData || 'demo_init_data';
+            
+            const response = await fetch(`${this.baseURL}/auth/telegram/webapp/verify`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Telegram-Init-Data': initData
+                },
+                body: JSON.stringify({ init_data: initData })
+            });
+
+            if (!response.ok) {
+                throw new Error('Authentication failed');
             }
-        });
+
+            const result = await response.json();
+            
+            if (result.success) {
+                // Store tokens
+                this.accessToken = result.data.access_token;
+                this.refreshToken = result.data.refresh_token;
+                
+                localStorage.setItem('access_token', this.accessToken);
+                localStorage.setItem('refresh_token', this.refreshToken);
+                
+                this.isAuthenticated = true;
+                
+                console.log('✅ Authentication successful');
+                return result.data.user;
+            }
+            
+            throw new Error('Authentication failed');
+            
+        } catch (error) {
+            console.error('Authentication error:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Refresh access token
+     */
+    async refreshAccessToken() {
+        try {
+            if (!this.refreshToken) {
+                return false;
+            }
+
+            const response = await fetch(`${this.baseURL}/auth/refresh`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    refresh_token: this.refreshToken 
+                })
+            });
+
+            if (!response.ok) {
+                return false;
+            }
+
+            const result = await response.json();
+            
+            if (result.success) {
+                this.accessToken = result.data.access_token;
+                localStorage.setItem('access_token', this.accessToken);
+                return true;
+            }
+            
+            return false;
+            
+        } catch (error) {
+            console.error('Token refresh error:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Logout user
+     */
+    async logout() {
+        try {
+            if (this.refreshToken) {
+                await fetch(`${this.baseURL}/auth/logout`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        refresh_token: this.refreshToken
+                    })
+                });
+            }
+        } catch (error) {
+            console.error('Logout error:', error);
+        } finally {
+            // Clear tokens regardless of server response
+            this.accessToken = null;
+            this.refreshToken = null;
+            this.isAuthenticated = false;
+            
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            
+            console.log('✅ Logged out successfully');
+        }
+    }
+
+    /**
+     * Check if user is authenticated
+     */
+    checkAuthentication() {
+        return this.isAuthenticated && this.accessToken;
     }
 
     /**

@@ -20,6 +20,9 @@ class DigitalWalletApp {
         console.log('🚀 Initializing Digital Wallet App...');
         
         try {
+            // Authenticate with Telegram first
+            await this.authenticateUser();
+            
             // Wait for APIs to be ready
             await this.waitForAPIs();
             
@@ -44,6 +47,52 @@ class DigitalWalletApp {
             if (typeof this.showToast === 'function') {
                 this.showToast('App loading issue. Retrying...', 'warning');
             }
+        }
+    }
+
+    /**
+     * Authenticate user with Telegram
+     */
+    async authenticateUser() {
+        try {
+            console.log('🔐 Authenticating with Telegram...');
+            
+            const user = await window.walletAPI.authenticateWithTelegram();
+            
+            if (user) {
+                console.log(`✅ Authenticated as: ${user.first_name} ${user.last_name || ''}`);
+                
+                // Update UI with user info
+                this.updateUserProfile(user);
+                
+                return user;
+            }
+            
+        } catch (error) {
+            console.error('❌ Authentication failed:', error);
+            this.showToast('Authentication failed. Using demo mode.', 'warning');
+        }
+    }
+
+    /**
+     * Update user profile in UI
+     */
+    updateUserProfile(user) {
+        try {
+            // Update wallet name
+            const walletNameEl = document.querySelector('.wallet-name');
+            if (walletNameEl) {
+                walletNameEl.textContent = `${user.first_name}'s Wallet`;
+            }
+            
+            // Update avatar
+            const avatarEl = document.querySelector('.wallet-avatar .wallet-icon');
+            if (avatarEl) {
+                avatarEl.textContent = user.first_name.charAt(0).toUpperCase();
+            }
+            
+        } catch (error) {
+            console.error('Error updating user profile:', error);
         }
     }
 
