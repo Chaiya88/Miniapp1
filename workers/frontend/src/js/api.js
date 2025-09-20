@@ -44,9 +44,11 @@ class WalletAPI {
             clearTimeout(timeoutId);
             
             if (error.name === 'AbortError') {
+                console.warn('Request timeout:', endpoint);
                 throw new Error('Request timeout');
             }
             
+            console.error('API Error:', error);
             throw error;
         }
     }

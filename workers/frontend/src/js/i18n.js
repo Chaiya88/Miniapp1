@@ -672,6 +672,8 @@ class I18nManager {
     setLanguage(lang) {
         if (this.translations[lang]) {
             this.currentLanguage = lang;
+            // Save user preference
+            localStorage.setItem('doglc-wallet-language', lang);
             this.updateUITexts();
             console.log(`🌐 Language changed to: ${lang}`);
         } else {
@@ -731,12 +733,14 @@ class I18nManager {
      * Initialize i18n for the application
      */
     init() {
-        // Get browser language preference
-        const browserLang = navigator.language?.split('-')[0] || 'en';
+        // Always default to English unless user has explicitly chosen another language
+        const savedLang = localStorage.getItem('doglc-wallet-language');
         
-        // Check if we support browser language
-        if (this.translations[browserLang]) {
-            this.currentLanguage = browserLang;
+        if (savedLang && this.translations[savedLang]) {
+            this.currentLanguage = savedLang;
+        } else {
+            // Force default to English
+            this.currentLanguage = 'en';
         }
 
         // Update UI on initialization
