@@ -73,6 +73,16 @@ class DigitalWalletApp {
             });
         });
 
+        // Main tabs navigation (Crypto, Earn, NFTs)
+        document.querySelectorAll('.tab-item').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                const targetSection = e.currentTarget.getAttribute('data-section');
+                if (targetSection) {
+                    this.switchSection(targetSection);
+                }
+            });
+        });
+
         // Action buttons
         this.setupActionButtons();
         
@@ -93,12 +103,13 @@ class DigitalWalletApp {
      * Setup Action Buttons
      */
     setupActionButtons() {
-        // Asset cards
-        document.querySelectorAll('.asset-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const assetId = card.dataset.assetId;
+        // Asset items (updated for new structure)
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.asset-item')) {
+                const item = e.target.closest('.asset-item');
+                const assetId = item.dataset.assetId;
                 this.viewAssetDetails(assetId);
-            });
+            }
         });
 
         // Market items
@@ -439,23 +450,25 @@ class DigitalWalletApp {
      * Update Assets
      */
     updateAssets(assets) {
-        const assetsGrid = document.getElementById('assets-grid');
-        if (!assetsGrid || !assets) return;
+        const assetsList = document.getElementById('assets-list');
+        if (!assetsList || !assets) return;
         
-        assetsGrid.innerHTML = assets.map(asset => `
-            <div class="asset-card" data-asset-id="${asset.id}">
-                <div class="asset-icon" style="background: linear-gradient(135deg, var(--primary), var(--accent));">
-                    ${asset.icon}
-                </div>
-                <div class="asset-details">
-                    <div class="asset-name">${asset.name}</div>
-                    <div class="asset-amount">${asset.amount} ${asset.symbol}</div>
-                </div>
-                <div class="asset-value">
-                    <div class="asset-price">$${asset.value_usd.toFixed(2)}</div>
-                    <div class="asset-change ${asset.change_24h >= 0 ? 'positive' : 'negative'}">
-                        ${window.walletAPI.formatPercentage(asset.change_24h)}
+        assetsList.innerHTML = assets.map(asset => `
+            <div class="asset-item" data-asset-id="${asset.id}">
+                <div class="asset-info">
+                    <div class="asset-icon" style="background: linear-gradient(135deg, var(--primary), var(--accent));">
+                        ${asset.icon}
                     </div>
+                    <div class="asset-details">
+                        <div class="asset-name">${asset.name}</div>
+                        <div class="asset-change ${asset.change_24h >= 0 ? 'positive' : 'negative'}">
+                            ${asset.change_24h >= 0 ? '+' : ''}${asset.change_24h.toFixed(2)}%
+                        </div>
+                    </div>
+                </div>
+                <div class="asset-values">
+                    <div class="asset-price">$${asset.value_usd.toFixed(2)}</div>
+                    <div class="asset-amount">${asset.amount} ${asset.symbol}</div>
                 </div>
             </div>
         `).join('');
@@ -779,6 +792,21 @@ window.supportChat = () => {
 
 window.about = () => {
     window.app?.showToast('DOGLC Digital Wallet v1.0', 'info');
+};
+
+// Header action functions
+window.showPortfolio = () => window.app?.switchTab('portfolio');
+window.showHistory = () => window.app?.switchTab('transactions');
+window.showSettings = () => window.app?.switchTab('settings');
+
+// New action button functions
+window.buyTokens = () => window.app?.showToast('Buy feature coming soon!', 'info');
+window.earnRewards = () => window.app?.showToast('Earn feature coming soon!', 'info');
+window.toggleBalanceVisibility = () => {
+    const balanceElement = document.getElementById('total-balance');
+    if (balanceElement) {
+        balanceElement.style.filter = balanceElement.style.filter === 'blur(8px)' ? 'none' : 'blur(8px)';
+    }
 };
 
 // Initialize app when DOM is ready

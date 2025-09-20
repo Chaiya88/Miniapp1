@@ -95,10 +95,10 @@ class IntegrationTester {
                 `Balance element: ${balanceElement?.textContent}`);
             
             // Check if assets updated
-            const assetsGrid = document.getElementById('assets-grid');
-            const hasAssetsData = assetsGrid && assetsGrid.children.length > 0;
+            const assetsList = document.getElementById('assets-list');
+            const hasAssetsData = assetsList && assetsList.children.length > 0;
             this.addResult('Assets Data Flow', hasAssetsData, 
-                `${assetsGrid?.children.length || 0} asset cards rendered`);
+                `${assetsList?.children.length || 0} asset cards rendered`);
 
         } catch (error) {
             this.addResult('Data Flow', false, error.message);

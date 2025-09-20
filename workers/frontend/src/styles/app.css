@@ -6,32 +6,32 @@
 }
 
 :root {
-    --background: #121826;
-    --foreground: #f0f4f8;
-    --card: rgba(26, 36, 54, 0.8);
-    --card-foreground: #e2e8f0;
+    --background: #0a0e1a;
+    --foreground: #ffffff;
+    --card: rgba(15, 20, 35, 0.95);
+    --card-foreground: #f8fafc;
     --primary: #3b82f6;
     --primary-foreground: #ffffff;
-    --secondary: rgba(30, 41, 59, 0.7);
-    --secondary-foreground: #cbd5e1;
-    --muted: rgba(30, 41, 59, 0.5);
-    --muted-foreground: #94a3b8;
-    --accent: #6366f1;
+    --secondary: rgba(20, 25, 40, 0.8);
+    --secondary-foreground: #e2e8f0;
+    --muted: rgba(20, 25, 40, 0.6);
+    --muted-foreground: #9ca3af;
+    --accent: #10b981;
     --accent-foreground: #ffffff;
     --destructive: #ef4444;
     --destructive-foreground: #ffffff;
-    --success: #22c55e;
+    --success: #10b981;
     --warning: #f59e0b;
     --gold: #fbbf24;
-    --border: rgba(45, 55, 72, 0.5);
-    --input: rgba(30, 41, 59, 0.6);
-    --radius: 0.875rem;
-    --shadow-color: rgba(0, 0, 0, 0.3);
+    --border: rgba(30, 41, 59, 0.3);
+    --input: rgba(15, 20, 35, 0.8);
+    --radius: 1rem;
+    --shadow-color: rgba(0, 0, 0, 0.5);
     --shadow-opacity: 0.3;
-    --shadow-blur: 15px;
+    --shadow-blur: 20px;
     --shadow-spread: 0px;
     --shadow-offset-x: 0px;
-    --shadow-offset-y: 4px;
+    --shadow-offset-y: 8px;
 }
 
 body {
@@ -41,7 +41,7 @@ body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 30%, #334155 70%, #475569 100%);
+    background: linear-gradient(135deg, #060a14 0%, #0a0e1a 30%, #0f172a 70%, #1e293b 100%);
     background-attachment: fixed;
     position: relative;
 }
@@ -77,46 +77,320 @@ body::before {
     justify-content: space-between;
     align-items: center;
     padding: 1rem;
-    margin-bottom: 1rem;
+    margin-bottom: 1.5rem;
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-    background: rgba(18, 24, 38, 0.7);
+    background: var(--card);
     border-radius: var(--radius);
     border: 1px solid var(--border);
 }
 
-.user-info {
+.wallet-selector {
+    display: flex;
+    align-items: center;
+}
+
+.wallet-info {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    cursor: pointer;
 }
 
-.user-avatar {
-    width: 48px;
-    height: 48px;
+.wallet-avatar {
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--primary), var(--accent));
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: bold;
+}
+
+.wallet-icon {
     font-size: 1.25rem;
 }
 
-.user-name {
-    font-weight: 600;
-    font-size: 1.125rem;
+.wallet-details {
+    display: flex;
+    flex-direction: column;
 }
 
-.user-role {
+.wallet-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--foreground);
+}
+
+.network-info {
     font-size: 0.75rem;
     color: var(--muted-foreground);
-    margin-top: 0.25rem;
+}
+
+.wallet-dropdown {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    margin-left: 0.5rem;
+}
+
+/* Balance Section */
+.main-balance {
+    text-align: center;
+    padding: 2rem 1rem;
+    margin-bottom: 2rem;
+}
+
+.network-dropdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+    cursor: pointer;
+}
+
+.balance-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.total-amount {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--foreground);
+    line-height: 1;
+}
+
+.balance-change-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.875rem;
+}
+
+.change-amount, .change-percentage {
+    font-weight: 600;
+}
+
+.change-amount.positive, .change-percentage.positive {
+    color: var(--success);
+}
+
+.change-amount.negative, .change-percentage.negative {
+    color: var(--destructive);
+}
+
+.balance-visibility {
+    color: var(--muted-foreground);
+    cursor: pointer;
+    padding: 0.25rem;
 }
 
 .header-actions {
     display: flex;
     gap: 0.5rem;
+}
+
+/* Modern Action Buttons */
+.action-buttons-modern {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 1rem;
+    margin-bottom: 2rem;
+}
+
+.modern-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: transform 0.2s ease;
+}
+
+.modern-action-btn:hover {
+    transform: scale(1.05);
+}
+
+.action-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: var(--primary);
+    transition: all 0.2s ease;
+}
+
+.modern-action-btn:hover .action-circle {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+/* Main Tabs */
+.main-tabs {
+    display: flex;
+    margin-bottom: 1.5rem;
+    background: var(--muted);
+    border-radius: 0.75rem;
+    padding: 0.25rem;
+}
+
+.tab-item {
+    flex: 1;
+    text-align: center;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tab-item.active {
+    background: var(--card);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+}
+
+/* Assets Section */
+.assets-section {
+    background: transparent;
+    border-radius: var(--radius);
+    padding: 0;
+}
+
+.assets-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.assets-header h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--foreground);
+    margin: 0;
+}
+
+.assets-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.manage-btn {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+}
+
+.assets-actions i {
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.assets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.asset-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.asset-item:hover {
+    background: var(--secondary);
+    transform: translateY(-1px);
+}
+
+.asset-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.asset-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: white;
+}
+
+.asset-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.asset-name {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--foreground);
+}
+
+.asset-values {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+}
+
+.asset-price {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--foreground);
+}
+
+.asset-amount {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+}
+
+.asset-change {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.asset-change.positive {
+    color: var(--success);
+}
+
+.asset-change.negative {
+    color: var(--destructive);
 }
 
 .icon-button {
