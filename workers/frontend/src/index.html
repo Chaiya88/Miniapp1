@@ -192,9 +192,9 @@
             <div class="chart-container">
                 <div class="chart-header">
                     <div class="chart-controls">
+                        <button class="chart-btn" data-timeframe="5m">5M</button>
+                        <button class="chart-btn" data-timeframe="15m">15M</button>
                         <button class="chart-btn active" data-timeframe="1h">1H</button>
-                        <button class="chart-btn" data-timeframe="4h">4H</button>
-                        <button class="chart-btn" data-timeframe="1d">1D</button>
                         <button class="chart-btn" data-timeframe="1w">1W</button>
                     </div>
                 </div>
@@ -205,61 +205,67 @@
                         <div class="mini-chart-demo"></div>
                     </div>
                 </div>
+                
+                <!-- Trade Question & Buttons (Same Container) -->
+                <div class="trade-question-section">
+                    <p class="trade-question">Will BTC's price go up or down?</p>
+                    <div class="trade-direction-buttons">
+                        <button class="direction-btn up-btn active" data-direction="up">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>Up</span>
+                        </button>
+                        <button class="direction-btn down-btn" data-direction="down">
+                            <i class="fas fa-arrow-down"></i>
+                            <span>Down</span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="trading-panel">
-                <div class="position-tabs">
-                    <button class="position-tab active" data-side="long">Long</button>
-                    <button class="position-tab" data-side="short">Short</button>
-                </div>
-                
-                <div class="trading-form">
-                    <div class="form-row">
-                        <label>Leverage</label>
-                        <div class="leverage-selector">
-                            <button class="leverage-btn active" data-leverage="1">1x</button>
-                            <button class="leverage-btn" data-leverage="5">5x</button>
-                            <button class="leverage-btn" data-leverage="10">10x</button>
-                            <button class="leverage-btn" data-leverage="25">25x</button>
-                            <button class="leverage-btn" data-leverage="50">50x</button>
-                            <button class="leverage-btn" data-leverage="100">100x</button>
-                        </div>
+                <div class="trade-amount-section">
+                    <h3 class="section-title">Trade Amount</h3>
+                    <div class="amount-percentage-buttons">
+                        <button class="percentage-btn" data-percentage="10">10%</button>
+                        <button class="percentage-btn" data-percentage="25">25%</button>
+                        <button class="percentage-btn" data-percentage="50">50%</button>
+                        <button class="percentage-btn active" data-percentage="100">Max</button>
                     </div>
                     
-                    <div class="form-row">
-                        <label>Amount (USD)</label>
-                        <input type="number" id="trade-amount" placeholder="0.00" value="100" min="1">
-                    </div>
-                    
-                    <div class="form-row">
-                        <label>Entry Price</label>
-                        <input type="number" id="entry-price" placeholder="Market Price" value="43256.78">
-                    </div>
-
-                    <div class="position-summary">
-                        <div class="summary-row">
-                            <span>Position Size:</span>
-                            <span id="position-size">0.00231 BTC</span>
+                    <div class="amount-display">
+                        <div class="currency-selector">
+                            <i class="fas fa-coins currency-icon"></i>
+                            <span class="currency-name">USDC</span>
+                            <i class="fas fa-chevron-down"></i>
                         </div>
-                        <div class="summary-row">
-                            <span>Margin Required:</span>
-                            <span id="margin-required">$100.00</span>
+                        <div class="amount-input-section">
+                            <input type="number" class="amount-input-large" id="trade-amount" value="100" min="10" max="20000">
+                            <div class="amount-balance">20,000 USDC</div>
                         </div>
-                        <div class="summary-row">
-                            <span>Est. Liquidation:</span>
-                            <span id="liquidation-price">$39,131.10</span>
-                        </div>
-                    </div>
-
-                    <div class="trading-actions">
-                        <button class="trade-btn long-btn" onclick="openPosition('long')">
-                            Open Long Position
-                        </button>
-                        <button class="trade-btn short-btn" onclick="openPosition('short')">
-                            Open Short Position
-                        </button>
+                        <div class="amount-usd">$100.01</div>
                     </div>
                 </div>
+
+                <div class="leverage-section">
+                    <h3 class="section-title">Leverage <i class="fas fa-info-circle info-icon"></i></h3>
+                    <div class="leverage-selector-modern">
+                        <button class="leverage-btn-modern" data-leverage="10">x10</button>
+                        <button class="leverage-btn-modern" data-leverage="25">x25</button>
+                        <button class="leverage-btn-modern" data-leverage="50">x50</button>
+                        <button class="leverage-btn-modern active" data-leverage="100">x100</button>
+                    </div>
+                </div>
+
+                <div class="my-trades-section">
+                    <div class="my-trades-header">
+                        <span class="trades-label">My Trades (3)</span>
+                        <span class="trades-pnl positive">+$203.27</span>
+                    </div>
+                </div>
+
+                <button class="trade-now-btn" onclick="openPosition('selected')">
+                    Trade Now
+                </button>
             </div>
 
             <div class="positions-panel">
