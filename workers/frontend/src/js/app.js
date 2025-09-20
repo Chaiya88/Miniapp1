@@ -83,6 +83,33 @@ class DigitalWalletApp {
             });
         });
 
+        // Market filter tabs
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.filter-tab')) {
+                const filterTab = e.target.closest('.filter-tab');
+                const filterType = filterTab.getAttribute('data-filter');
+                if (filterType) {
+                    window.filterMarket(filterType);
+                }
+            }
+        });
+
+        // Market search
+        const marketSearch = document.getElementById('market-search');
+        if (marketSearch) {
+            marketSearch.addEventListener('input', (e) => {
+                window.searchMarket(e.target.value);
+            });
+        }
+
+        // Market sort
+        const marketSort = document.getElementById('market-sort');
+        if (marketSort) {
+            marketSort.addEventListener('change', (e) => {
+                window.sortMarket(e.target.value);
+            });
+        }
+
         // Action buttons
         this.setupActionButtons();
         
@@ -112,10 +139,10 @@ class DigitalWalletApp {
             }
         });
 
-        // Market items
+        // Market items (modern)
         document.addEventListener('click', (e) => {
-            if (e.target.closest('.market-item')) {
-                const item = e.target.closest('.market-item');
+            if (e.target.closest('.market-item-modern')) {
+                const item = e.target.closest('.market-item-modern');
                 const symbol = item.dataset.symbol;
                 this.viewMarketDetails(symbol);
             }
@@ -475,26 +502,36 @@ class DigitalWalletApp {
     }
 
     /**
-     * Update Market List
+     * Update Market List (Modern)
      */
     updateMarketList(marketData) {
         const marketList = document.getElementById('market-list');
         if (!marketList || !marketData) return;
         
         marketList.innerHTML = marketData.map(item => `
-            <div class="market-item" data-symbol="${item.symbol}">
-                <div class="market-icon">
-                    ${item.symbol.substring(0, 2)}
-                </div>
-                <div class="market-details">
-                    <div class="market-name">${item.name}</div>
-                    <div class="market-symbol">${item.symbol}</div>
-                </div>
-                <div class="market-price">
-                    <div>${window.walletAPI.formatCurrency(item.price)}</div>
-                    <div class="market-change ${item.change_percentage >= 0 ? 'positive' : 'negative'}">
-                        ${window.walletAPI.formatPercentage(item.change_percentage / 100)}
+            <div class="market-item-modern" data-symbol="${item.symbol}">
+                <div class="market-info">
+                    <div class="market-icon-modern">
+                        ${item.symbol.substring(0, 2)}
                     </div>
+                    <div class="market-details-modern">
+                        <div class="market-name-modern">${item.name}</div>
+                        <div class="market-symbol-modern">${item.symbol}</div>
+                    </div>
+                </div>
+                <div class="market-price-modern">
+                    ${window.walletAPI.formatCurrency(item.price)}
+                </div>
+                <div class="market-change-modern">
+                    <div class="change-percentage-modern ${item.change_percentage >= 0 ? 'positive' : 'negative'}">
+                        ${item.change_percentage >= 0 ? '+' : ''}${window.walletAPI.formatPercentage(item.change_percentage / 100)}
+                    </div>
+                    <div class="change-amount-modern">
+                        ${item.change_percentage >= 0 ? '+' : ''}${window.walletAPI.formatCurrency(item.price * item.change_percentage / 100)}
+                    </div>
+                </div>
+                <div class="market-chart-modern">
+                    <div class="mini-chart ${item.change_percentage >= 0 ? 'chart-up' : 'chart-down'}"></div>
                 </div>
             </div>
         `).join('');
@@ -803,6 +840,29 @@ window.showSettings = () => window.app?.switchTab('settings');
 window.buyTokens = () => window.app?.showToast('Buy feature coming soon!', 'info');
 window.swapAndBridge = () => window.app?.showToast('Swap & Bridge feature coming soon!', 'info');
 window.openPerpetuals = () => window.app?.showToast('Perpetuals Trading feature coming soon!', 'info');
+
+// Market filter functions
+window.filterMarket = (filterType) => {
+    // Remove active class from all filter tabs
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Add active class to clicked tab
+    document.querySelector(`[data-filter="${filterType}"]`)?.classList.add('active');
+    
+    // Apply filter logic here
+    window.app?.showToast(`Filtering by ${filterType}`, 'info');
+};
+
+window.searchMarket = (query) => {
+    // Search logic here
+    window.app?.showToast(`Searching for: ${query}`, 'info');
+};
+
+window.sortMarket = (sortBy) => {
+    window.app?.showToast(`Sorting by ${sortBy}`, 'info');
+};
 window.toggleBalanceVisibility = () => {
     const balanceElement = document.getElementById('total-balance');
     if (balanceElement) {

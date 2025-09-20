@@ -131,20 +131,40 @@
         </div>
 
         <div id="market-tab" class="tab-content">
-            <div class="card">
-                <div class="card-title">
-                    <i class="fas fa-chart-bar"></i>
-                    Market Overview
+            <div class="market-header">
+                <h2>Market</h2>
+                <div class="market-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search crypto..." id="market-search">
                 </div>
-                <div class="market-tabs">
-                    <div class="market-tab active" data-market="trending">Trending</div>
-                    <div class="market-tab" data-market="gainers">Gainers</div>
-                    <div class="market-tab" data-market="losers">Losers</div>
-                    <div class="market-tab" data-market="volume">Volume</div>
+            </div>
+            
+            <div class="market-filters">
+                <div class="filter-tabs">
+                    <div class="filter-tab active" data-filter="all">All</div>
+                    <div class="filter-tab" data-filter="favorites">Favorites</div>
+                    <div class="filter-tab" data-filter="gainers">Gainers</div>
+                    <div class="filter-tab" data-filter="losers">Losers</div>
                 </div>
-                <div class="market-list" id="market-list">
-                    <!-- Market data will be loaded dynamically -->
+                <div class="sort-options">
+                    <select id="market-sort">
+                        <option value="market_cap">Market Cap</option>
+                        <option value="price">Price</option>
+                        <option value="change">24h Change</option>
+                        <option value="volume">Volume</option>
+                    </select>
                 </div>
+            </div>
+
+            <div class="market-list-header">
+                <div class="column-name">Name</div>
+                <div class="column-price">Price</div>
+                <div class="column-change">24h</div>
+                <div class="column-chart">7d</div>
+            </div>
+
+            <div class="market-list-modern" id="market-list">
+                <!-- Market data will be loaded dynamically -->
             </div>
         </div>
 
